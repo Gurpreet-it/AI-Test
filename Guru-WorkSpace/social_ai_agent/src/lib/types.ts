@@ -11,6 +11,8 @@ export interface ContentRow {
   status: ContentStatus;
   /** Public URL of the Gemini image-prompt file, e.g. /images/prompts-tech-....txt */
   promptFile: string;
+  /** Angle, key points and source links gathered when the topic was found on the web. */
+  research: string;
 }
 
 export interface AgentResult {

@@ -1,3 +1,16 @@
+# Start Qdrant
+cd  '/Users/gurpreetsingh/Documents/Claude/Projects/RAG Explore'
+    Start using qdrant script
+
+to start RAG Application:
+cd '/Users/gurpreetsingh/Library/CloudStorage/GoogleDrive-gurpreet-sin2@hcl-software.com/My Drive/Gurpreet Singh/Documents/Tech/AI Learning/VSCode-Workspce/Guru-WorkSpace/TestCaseGENI_RAG'
+
+# Start Web Application
+source venv/bin/activate
+python3 webapp/server.py        # open http://127.0.0.1:8080
+
+
+
 # Jira Test Case RAG Agent with Qdrant & Ollama
 
 **Multi-product test case ingestion pipeline + AI-powered test case generation for HCL Unica and MaxAI.**
@@ -52,7 +65,7 @@ Browser (webapp/static/index.html)  ──HTTP──►  webapp/server.py (FastA
   
 - **Required Packages:**
   ```bash
-  pip install qdrant-client sentence-transformers requests python-dotenv pandas openpyxl tqdm
+  pip install qdrant-client sentence-transformers requests python-dotenv pandas openpyxl tqdm langsmith
   ```
 
 ### .env Configuration
@@ -67,6 +80,9 @@ QDRANT_URL=http://localhost:6333
 OLLAMA_URL=http://localhost:11434
 OLLAMA_MODEL=qwen-128k:latest
 OPENAI_API_KEY=<OPENAI_API_KEY>
+LANGSMITH_TRACING=false       # set true to send traces to LangSmith
+LANGSMITH_API_KEY=            # required only when tracing is enabled
+LANGSMITH_PROJECT=jira-test-case-agent
 
 # ---- Web app (webapp/) - all optional, defaults shown ----
 LLM_PROVIDER=openai            # openai | ollama
@@ -248,7 +264,7 @@ The `--clear` flag controls whether to **delete existing data** before ingesting
 #### What `--clear` Does
 
 ```bash
-python3 ingest_from_excel.py test_cases_inbox/HMI/current --clear
+python3 ingest_from_excel.py test_cases_inbox/INTERACT/current --clear
 ```
 
 1. **Deletes** the entire Qdrant collection
@@ -273,7 +289,7 @@ python3 ingest_from_excel.py test_cases_inbox/HMI/current --clear
 
 ```bash
 # First ingestion - use --clear
-python3 ingest_from_excel.py test_cases_inbox/HMI/current --clear
+python3 ingest_from_excel.py test_cases_inbox/INTERACT/current --clear
 
 # Result: Qdrant contains only HMI (102 test cases)
 python3 check_qdrant_data.py products
@@ -643,9 +659,69 @@ python3 agent.py HMA-401957
 **Process:**
 1. Fetches issue HMA-401957 from Jira
 2. Queries Qdrant for similar HMI test cases
-3. Sends to Ollama Qwen with RAG context
+3. Sends the issue and RAG context to GPT-4
 4. Generates 5-10 new test cases
 5. Outputs: `test_cases_HMA_401957.json`
+
+### LangSmith observability
+
+Both the web application and `agent.py` support tracing. The web application
+records **TestCaseGENI Web Chat** and **TestCaseGENI Web Generation** as parent
+traces, with nested Qdrant retrieval and model spans for OpenAI or Ollama.
+Parallel generation workers preserve the parent trace. The CLI records each
+agent run, retrieval and test-case batches, with child OpenAI-call traces.
+Tracing is **off by default**.
+
+1. Install the project dependencies (LangSmith is included):
+
+   ```bash
+   venv/bin/python -m pip install -r webapp/requirements.txt
+   ```
+
+2. Create a LangSmith API key with permission to submit traces, then set the
+   following in the project-root `.env`:
+
+   ```dotenv
+   LANGSMITH_TRACING=true
+   LANGSMITH_API_KEY=your-langsmith-api-key
+   LANGSMITH_PROJECT=jira-test-case-agent
+   ```
+
+   For a tracing-only key scoped to multiple workspaces, also set
+   `LANGSMITH_WORKSPACE_ID` to the selected workspace ID. For non-US LangSmith
+   regions, set `LANGSMITH_ENDPOINT` to the API URL for your region; for US,
+   omit it to use the default endpoint.
+
+3. Restart the web server after changing environment settings:
+
+   ```bash
+   venv/bin/python webapp/server.py
+   ```
+
+   Send a **new** chat message or start a new generation from the UI; earlier
+   requests are not backfilled. Alternatively, run the CLI:
+
+   ```bash
+   python3 agent.py HMA-401957
+   ```
+
+Open the configured project in LangSmith to inspect runs. The project is
+whatever `LANGSMITH_PROJECT` specifies, even if its name belongs to another
+example. Server startup logs and `GET /api/health` report the tracing
+configuration (`langsmith.enabled`, `project`, and `endpoint`), not confirmation
+of successful delivery. Authorization or upload failures appear in server logs.
+
+Offline regression tests (no model, Qdrant, or LangSmith network calls):
+
+```bash
+LANGSMITH_TRACING=false venv/bin/python -m unittest discover -s webapp -p test_observability.py -v
+```
+
+Traces can include
+Jira issue summaries/descriptions, retrieved test cases, prompts, and model
+responses. Enable tracing only if sending this content to LangSmith is approved.
+If tracing is enabled without an API key, the agent reports a configuration
+error before running.
 
 **Output Format:**
 ```json

@@ -1,0 +1,10 @@
+name: langchain-examples
+channels:
+  - conda-forge
+dependencies:
+  - python=3.11
+  - pip
+  - pip:
+      - langchain-ollama
+      - openai
+      - python-dotenv

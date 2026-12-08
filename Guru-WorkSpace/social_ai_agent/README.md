@@ -6,7 +6,7 @@ Social AI Agent is a Next.js dashboard for generating social-media content throu
 
 - Generate technology or HCL Unica topics while avoiding topics already recorded in the workbook when possible.
 - Generate a LinkedIn post and a 10-slide Instagram carousel script for the latest topic.
-- Run the full pipeline or run topic, content, and image-prompt stages separately from the dashboard.
+- Preview a generated topic and approve it before writing the post, carousel, and image prompt from the dashboard; individual stages remain available.
 - View pipeline status, recent activity, and saved content in the dashboard.
 - Run the technology full pipeline daily at 9:00 AM while the Node.js server is running.
 
@@ -48,7 +48,7 @@ The dashboard has separate **Tech Track** and **HCL Unica Track** controls:
 
 | Action | Result |
 |---|---|
-| Full Pipeline / Unica Full | Generate a topic, write content, and save an image prompt |
+| Generate new post | Generate and save a topic first. Review it and click **Go ahead — create full content** to write the post, carousel, and image prompt for that exact topic. **Not yet** leaves the topic pending; open its Preview later to approve it. |
 | Topic Only / Unica Topic | Generate and save a topic |
 | Write Content / Unica Content | Write content for the latest saved topic |
 | Generate Prompts / Unica Images | Save an image prompt for the latest saved topic |
@@ -68,6 +68,10 @@ The content writer currently creates LinkedIn and Instagram content. Other field
 | `POST` | `/api/run-unica-topic` | Generate an HCL Unica topic |
 | `POST` | `/api/run-unica-content` | Generate content for the latest HCL Unica topic |
 | `POST` | `/api/run-unica-images` | Generate an HCL Unica image prompt |
+
+The dashboard approval applies to the **Generate new post** action on both tracks.
+The scheduled job and legacy full-pipeline API routes continue to run automatically
+without requiring an interactive confirmation.
 
 ## Data and Generated Files
 

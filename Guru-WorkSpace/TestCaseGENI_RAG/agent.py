@@ -15,17 +15,20 @@ import sys
 import json
 import time
 from typing import Optional
+from pathlib import Path
 from dotenv import load_dotenv
 from jira import JIRA
 from qdrant_client import QdrantClient
 from qdrant_client.models import PointStruct
 from sentence_transformers import SentenceTransformer
 from openai import OpenAI
+from langsmith import traceable
+from langsmith.wrappers import wrap_openai
 import openpyxl
 from openpyxl.styles import PatternFill, Font, Alignment
 import re
 
-load_dotenv()
+load_dotenv(Path(__file__).resolve().parent / ".env")
 
 # Configuration
 JIRA_BASE_URL = os.getenv("JIRA_BASE_URL")
@@ -33,12 +36,26 @@ JIRA_EMAIL = os.getenv("JIRA_EMAIL")
 JIRA_TOKEN = os.getenv("JIRA_TOKEN")
 QDRANT_URL = os.getenv("QDRANT_URL", "http://localhost:6333")
 OPENAI_API_KEY = os.getenv("OPENAI_API_KEY")
+LANGSMITH_TRACING = os.getenv("LANGSMITH_TRACING", "false").strip().lower() in {
+    "true",
+    "1",
+    "yes",
+    "on",
+}
+
+if LANGSMITH_TRACING and not os.getenv("LANGSMITH_API_KEY", "").strip():
+    raise RuntimeError(
+        "LangSmith tracing is enabled, but LANGSMITH_API_KEY is missing. "
+        "Add it to the project .env file or set LANGSMITH_TRACING=false."
+    )
 
 # Initialize clients
 jira = JIRA(server=JIRA_BASE_URL, basic_auth=(JIRA_EMAIL, JIRA_TOKEN))
 embedder = SentenceTransformer('all-MiniLM-L6-v2')
 qdrant = QdrantClient(url=QDRANT_URL, prefer_grpc=False, timeout=10.0, check_compatibility=False)
 openai_client = OpenAI(api_key=OPENAI_API_KEY)
+if LANGSMITH_TRACING:
+    openai_client = wrap_openai(openai_client)
 
 # RAG settings
 RAG_SIMILARITY_THRESHOLD = 0.40
@@ -93,6 +110,7 @@ def extract_test_case_from_payload(payload: dict) -> dict:
     }
 
 
+@traceable(name="Qdrant Similar-Case Retrieval", run_type="retriever")
 def query_qdrant_rag_with_filtering(issue_summary: str, issue_description: str) -> tuple:
     """
     Query Qdrant and return both:
@@ -217,6 +235,7 @@ def extract_json_from_response(response_text: str) -> list:
     return []
 
 
+@traceable(name="Generate Jira Test-Case Batch", run_type="chain")
 def generate_test_cases_with_retry(issue_key: str, issue_summary: str, issue_description: str, 
                                    rag_results: list, batch_num: int, batch_size: int = 25) -> list:
     """Generate test cases with retry logic on timeout."""
@@ -399,6 +418,7 @@ def create_excel_workbook(issue_key: str, contesting_entities: list, all_test_ca
     return output_file
 
 
+@traceable(name="Jira RAG Test Case Generation", run_type="chain")
 def main(issue_key: str):
     """Main agent loop."""
     print("=" * 80)

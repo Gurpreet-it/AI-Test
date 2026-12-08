@@ -44,7 +44,7 @@ export function ContentTable({ rows, onPreview, onDelete }: Props) {
         <div className="empty">
           <div className="big">📭</div>
           <b>{rows.length === 0 ? "Nothing here yet" : "No matching topics"}</b>
-          {rows.length === 0 ? "Click “Generate new post” to create your first topic, post and carousel." : "Try a different search."}
+          {rows.length === 0 ? "Click “Generate new post” to create a topic, then approve it to write the post and carousel." : "Try a different search."}
         </div>
       ) : (
         <table>

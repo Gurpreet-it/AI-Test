@@ -6,6 +6,7 @@ requests
 qdrant-client>=1.10
 sentence-transformers
 openai>=1.30
+langsmith>=0.3.45
 jira
 openpyxl
 pypdf

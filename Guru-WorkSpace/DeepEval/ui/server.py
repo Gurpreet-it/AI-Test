@@ -26,22 +26,6 @@ HISTORY_LOCK = threading.Lock()
 HISTORY_PATH = SCRIPT_DIR / "run_history.json"
 ACTIVE_EVALUATION = None
 
-# Try multiple locations for test_cases.json
-TEST_CASES_PATHS = [
-    SCRIPT_DIR / "unica_maxai" / "test_cases.json",
-    SCRIPT_DIR / "test_cases.json",
-    SCRIPT_DIR.parent / "unica_maxai" / "test_cases.json",
-    SCRIPT_DIR.parent / "test_cases.json",
-]
-
-def get_test_cases_path():
-    """Find the first existing test_cases.json path."""
-    for path in TEST_CASES_PATHS:
-        if path.exists():
-            return path
-    return None
-
-
 def load_run_history(product):
     """Return saved evaluation runs for one product, newest first."""
     if not HISTORY_PATH.exists():
@@ -140,21 +124,13 @@ def run_evaluation(evaluation, test_cases):
 
 
 def load_test_cases():
-    """Load the canonical per-product test cases, falling back to JSON."""
+    """Read the product workbooks for the dashboard's test case list."""
     project_path = str(PROJECT_DIR)
     if project_path not in sys.path:
         sys.path.insert(0, project_path)
+    from unica_maxai.test_cases import load_all_cases
 
-    try:
-        from unica_maxai.test_cases import TEST_CASES
-
-        return [asdict(test_case) for test_case in TEST_CASES]
-    except ImportError:
-        test_cases_path = get_test_cases_path()
-        if test_cases_path is None:
-            raise FileNotFoundError("No Python or JSON test cases were found")
-        with open(test_cases_path, 'r', encoding='utf-8') as file:
-            return json.load(file)
+    return [asdict(test_case) for cases in load_all_cases().values() for test_case in cases]
 
 
 def get_judge_config():
@@ -203,9 +179,14 @@ class DeepEvalHandler(http.server.SimpleHTTPRequestHandler):
             project_path = str(PROJECT_DIR)
             if project_path not in sys.path:
                 sys.path.insert(0, project_path)
-            from unica_maxai.test_cases import TEST_CASES_BY_PRODUCT
+            from unica_maxai.test_cases import load_all_cases
 
-            if product not in TEST_CASES_BY_PRODUCT:
+            try:
+                test_cases_by_product = load_all_cases()
+            except (OSError, ValueError) as error:
+                self.send_json(500, {"error": f"Could not load product workbooks: {error}"})
+                return
+            if product not in test_cases_by_product:
                 self.send_json(400, {"error": f"Unknown product: {product}"})
                 return
             if not EVALUATION_LOCK.acquire(blocking=False):
@@ -214,7 +195,7 @@ class DeepEvalHandler(http.server.SimpleHTTPRequestHandler):
             global ACTIVE_EVALUATION
             run_id = uuid.uuid4().hex
             started_at = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")
-            test_cases = TEST_CASES_BY_PRODUCT[product]
+            test_cases = test_cases_by_product[product]
             evaluation = {
                 "run_id": run_id,
                 "product": product,
@@ -294,7 +275,7 @@ class DeepEvalHandler(http.server.SimpleHTTPRequestHandler):
         self.wfile.write(content)
 
     def do_GET(self):
-        """Handle GET requests, serving index.html at root and test_cases.json for JSON endpoint."""
+        """Handle GET requests, serving the dashboard and workbook-backed test cases."""
         parsed_url = urlparse(self.path)
         request_path = parsed_url.path
 
@@ -346,11 +327,8 @@ class DeepEvalHandler(http.server.SimpleHTTPRequestHandler):
                 self.send_header('Content-Length', len(content))
                 self.end_headers()
                 self.wfile.write(content)
-            except (FileNotFoundError, ImportError):
-                self.send_response(404)
-                self.send_header('Content-type', 'application/json')
-                self.end_headers()
-                self.wfile.write(json.dumps({"error": "Test cases not found"}).encode())
+            except (OSError, ValueError) as error:
+                self.send_json(500, {"error": str(error)})
         else:
             super().do_GET()
 
@@ -373,9 +351,9 @@ def run_server(port=8100):
         daemon_threads = True  # Keep threads as daemons
 
     with ThreadingTCPServer(("", port), DeepEvalHandler) as httpd:
-        print(f"DeepEval UI Server running at http://localhost:{port}")
         test_cases = load_test_cases()
         products = sorted({case["metadata"]["category"] for case in test_cases})
+        print(f"DeepEval UI Server running at http://localhost:{port}")
         print(f"Loaded {len(test_cases)} test cases for: {', '.join(products)}")
         print("Press Ctrl+C to stop")
         try:

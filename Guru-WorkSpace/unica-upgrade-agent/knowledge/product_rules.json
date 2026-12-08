@@ -1,0 +1,120 @@
+{
+  "_note": "Product-level rules for 26.1.0, from the Fast Upgrade Guide. 'doc_conflict' entries are places where HCL pages disagree; the tool surfaces them instead of picking one. Doc conflicts moved to conflicts.json.",
+  "target": "26.1.0",
+  "base": "https://help.hcl-software.com/unica/CommonGuides/en/26.1.0/Installation/",
+  "fast_upgrade_supported_products": [
+    "Platform",
+    "Campaign",
+    "Optimize",
+    "Plan",
+    "Interact"
+  ],
+  "fast_upgrade_min_version": "10.1",
+  "new_products_clean_install_after_fast_upgrade": [
+    "Audience Central",
+    "Centralized Offer Management",
+    "Contact Central",
+    "Content Integration",
+    "Journey",
+    "Segment Central"
+  ],
+  "dependencies": {
+    "Campaign": [
+      "Platform"
+    ],
+    "Optimize": [
+      "Platform",
+      "Campaign"
+    ],
+    "Interact": [
+      "Platform",
+      "Campaign"
+    ],
+    "Plan": [
+      "Platform"
+    ],
+    "Centralized Offer Management": [
+      "Platform",
+      "Campaign"
+    ],
+    "Journey": [
+      "Platform"
+    ],
+    "Deliver": [
+      "Platform",
+      "Campaign"
+    ],
+    "Collaborate": [
+      "Platform",
+      "Campaign"
+    ],
+    "Marketing Central": [
+      "Platform",
+      "Campaign"
+    ],
+    "Detect": [
+      "Platform"
+    ],
+    "CDP": [
+      "Platform"
+    ],
+    "MaxAI CDM": [
+      "Platform",
+      "Campaign"
+    ]
+  },
+  "dependency_source": "SupportedEnvironments/ch1_environment_planning.html",
+  "product_notes": {
+    "Collaborate": "Unica 26.1.0 supports Collaborate 12.1.7.",
+    "Audience Central": "Fast upgrade of Audience Central / Segment Central is described from 12.1.4 onwards.",
+    "Segment Central": "Fast upgrade of Audience Central / Segment Central is described from 12.1.4 onwards."
+  },
+  "campaign_fast_upgrade_jvm": [
+    {
+      "from_min": "10.1",
+      "from_max_exclusive": "11",
+      "value_pattern": "10.1.x"
+    },
+    {
+      "from_min": "11.0",
+      "from_max_exclusive": "11.0.1",
+      "value_pattern": "11.0.x"
+    },
+    {
+      "from_min": "11.0.1",
+      "from_max_exclusive": "11.1",
+      "value_pattern": "11.0.1.x"
+    },
+    {
+      "from_min": "11.1",
+      "from_max_exclusive": "12",
+      "value_pattern": "11.1.x"
+    },
+    {
+      "from_min": "12.1",
+      "from_max_exclusive": "13",
+      "value_pattern": "12.1.x"
+    }
+  ],
+  "procedure_pages": {
+    "Platform": "fast_upgrade/t_proc_fst_upgrd_pltfrm.html",
+    "Campaign": "fast_upgrade/t_proc_fst_upgrd_cmpgn.html",
+    "Optimize": "fast_upgrade/t_proc_fst_upgrd_contct_optmz.html",
+    "Interact": "fast_upgrade/t_proc_fst_upgrd_interact.html",
+    "Deliver": "fast_upgrade/fast_upgrade_deliver.html",
+    "Plan": "fast_upgrade/t_proc_fst_upgrd_mkting_ops.html",
+    "Journey": "fast_upgrade/t_proc_fst_upgrd_journey.html",
+    "Centralized Offer Management": "fast_upgrade/fast_upgrade_com.html",
+    "Content Integration": "fast_upgrade/fast_upgrade_contentintegration.html",
+    "Collaborate": "fast_upgrade/t_proc_fst_upgrd_collaborate.html",
+    "Contact Central": "fast_upgrade/fast_upgrade_contactcentral.html",
+    "Audience Central": "fast_upgrade/fast_upgrade_audience_segment_central.html",
+    "Segment Central": "fast_upgrade/fast_upgrade_audience_segment_central.html",
+    "Insights Reports": "fast_upgrade/fast_upgrade_birt.html",
+    "Cognos Reports": "fast_upgrade/t_proc_fst_upgrd_Reports.html"
+  },
+  "product_rules_internal": {
+    "source": "INTERNAL: Unica+ 26.1 Enablement Session, SuiteWide & Cloudnative (May 2026). Review before sharing outside HCL.",
+    "Detect": "Detect 26.1 re-architected as cloud-native microservices on Kubernetes (detect-engine, detect-service, detect-redis), deployed via Unica Helm charts, MariaDB only. Upgrade path: clean install. Existing VM-based Detect cannot be upgraded in place."
+  }
+}

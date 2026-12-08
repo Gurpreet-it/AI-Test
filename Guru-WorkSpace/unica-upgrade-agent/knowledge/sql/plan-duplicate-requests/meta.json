@@ -1,0 +1,1 @@
+{"source": "Unica Plan 26.1.0 Upgrade Guide p13", "documented_for": ["oracle","sqlserver","mariadb","postgresql","db2"], "note": "Read-only check. If rows are returned the upgrade may fail; deleting duplicates is a human decision and stays manual.", "params": [], "changes_data": false, "read_only": true}

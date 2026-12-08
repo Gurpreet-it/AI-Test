@@ -22,6 +22,7 @@ fi
 if ! command -v ollama &>/dev/null; then
   echo "⚠  ollama not found. Install from https://ollama.com and run:"
   echo "   ollama pull nomic-embed-text"
+  echo "   ollama pull qwen3:14b"
 fi
 
 # ── Backend setup ─────────────────────────────────────────────────────────
@@ -31,7 +32,7 @@ cd "$ROOT/backend"
 if [ ! -f ".env" ]; then
   if [ -f ".env.example" ]; then
     cp .env.example .env
-    echo "📝 Created backend/.env from .env.example — add your GROQ_API_KEY!"
+    echo "📝 Created backend/.env from .env.example — local Ollama settings can be changed there."
   fi
 fi
 

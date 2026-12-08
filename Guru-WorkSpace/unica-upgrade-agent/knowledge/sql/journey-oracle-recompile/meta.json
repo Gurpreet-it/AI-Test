@@ -1,0 +1,1 @@
+{"source": "Unica Journey 26.1.0 Upgrade Guide p60", "documented_for": ["oracle"], "note": "Recompiles invalid triggers and procedures in the Journey schema. Idempotent.", "params": [], "changes_data": false}

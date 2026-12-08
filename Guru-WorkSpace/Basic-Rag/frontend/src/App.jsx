@@ -17,26 +17,43 @@ const api = async (path, opts = {}) => {
 // ── Pipeline Flow Diagram ─────────────────────────────────────────────────────
 
 const INGEST_STEPS = [
-  { id: "pdf",    icon: "📄", label: "PDF File" },
-  { id: "extract",icon: "📝", label: "Extract Text" },
-  { id: "chunk",  icon: "✂️",  label: "Chunking" },
-  { id: "embed",  icon: "🔢", label: "Nomic Embed" },
-  { id: "store",  icon: "🗄️", label: "ChromaDB" },
+  { id: "pdf",    icon: "📄", label: "PDF File",
+    detail: "The source document. PDFs placed in the data/ folder appear in the dropdown and are read from disk when you click Ingest." },
+  { id: "extract",icon: "📝", label: "Extract Text",
+    detail: "pypdf reads every page and pulls out its text. Scanned or image-only PDFs have no text layer, so ingestion fails for them." },
+  { id: "chunk",  icon: "✂️",  label: "Chunking",
+    detail: "Splits the text into pieces of about 600 characters with 100 characters of overlap, so ideas that span a boundary appear in both chunks. Breaks are preferred at sentence ends." },
+  { id: "embed",  icon: "🔢", label: "Nomic Embed",
+    detail: "Ollama's nomic-embed-text model converts each chunk into a vector (a list of numbers) that represents its meaning. Similar meanings produce nearby vectors." },
+  { id: "store",  icon: "🗄️", label: "ChromaDB",
+    detail: "A local, persistent vector database (stored in backend/chroma_db). Each chunk's text, vector, and source metadata are saved with cosine similarity indexing. Re-ingesting resets the collection." },
 ];
 
 const QUERY_STEPS = [
-  { id: "question", icon: "❓", label: "Question" },
-  { id: "qembed",   icon: "🔢", label: "Embed Query" },
-  { id: "search",   icon: "🔍", label: "Search DB" },
-  { id: "retrieve", icon: "📋", label: "Top-4 Chunks" },
-  { id: "llm",      icon: "🤖", label: "Groq LLM" },
-  { id: "answer",   icon: "💬", label: "Answer" },
+  { id: "question", icon: "❓", label: "Question",
+    detail: "The natural-language question you type. It is sent to the backend unchanged." },
+  { id: "qembed",   icon: "🔢", label: "Embed Query",
+    detail: "The question is embedded with the same nomic-embed-text model used for the chunks. Using the same model keeps the vectors comparable." },
+  { id: "search",   icon: "🔍", label: "Search DB",
+    detail: "ChromaDB compares the question vector with every stored chunk vector using cosine distance and ranks the closest matches first." },
+  { id: "retrieve", icon: "📋", label: "Top-4 Chunks",
+    detail: "The 4 most similar chunks are returned with their similarity score and source. These form the only context the LLM is allowed to use." },
+  { id: "llm",      icon: "🤖", label: "Local LLM",
+    detail: "Ollama runs qwen3:14b locally. It receives a system prompt that says to answer only from the context and cite chunk IDs, with temperature 0.1 and up to 1024 output tokens." },
+  { id: "answer",   icon: "💬", label: "Answer",
+    detail: "The generated answer, shown with the model name and the retrieved chunks above it. If the context lacks the answer, the model should say so." },
 ];
 
-function PipelineStep({ icon, label, active, done, isLast, direction = "right" }) {
+function PipelineStep({ icon, label, detail, active, done, selected, onSelect, isLast, direction = "right" }) {
   return (
     <div className="pipeline-step-wrap">
-      <div className={`pipeline-step ${active ? "active" : ""} ${done ? "done" : ""}`}>
+      <div
+        className={`pipeline-step ${active ? "active" : ""} ${done ? "done" : ""} ${selected ? "selected" : ""}`}
+        onClick={() => onSelect && onSelect()}
+        title={detail}
+        role="button"
+        tabIndex={0}
+      >
         <span className="pipeline-icon">{icon}</span>
         <span className="pipeline-label">{label}</span>
       </div>
@@ -50,6 +67,14 @@ function PipelineStep({ icon, label, active, done, isLast, direction = "right" }
 }
 
 function PipelineFlow({ ingestActive, ingestDone, queryActive, queryDone }) {
+  // Clicking a step shows its explanation below the diagram
+  const [selected, setSelected] = useState(null); // { row, id }
+  const selectedStep = selected
+    ? (selected.row === "ingest" ? INGEST_STEPS : QUERY_STEPS).find(s => s.id === selected.id)
+    : null;
+  const pick = (row, id) =>
+    setSelected(prev => (prev && prev.row === row && prev.id === id ? null : { row, id }));
+
   return (
     <div className="pipeline-container">
       <div className="pipeline-row">
@@ -60,6 +85,8 @@ function PipelineFlow({ ingestActive, ingestDone, queryActive, queryDone }) {
             {...s}
             active={ingestActive === s.id}
             done={ingestDone.includes(s.id)}
+            selected={selected?.row === "ingest" && selected.id === s.id}
+            onSelect={() => pick("ingest", s.id)}
             isLast={i === INGEST_STEPS.length - 1}
           />
         ))}
@@ -72,10 +99,19 @@ function PipelineFlow({ ingestActive, ingestDone, queryActive, queryDone }) {
             {...s}
             active={queryActive === s.id}
             done={queryDone.includes(s.id)}
+            selected={selected?.row === "query" && selected.id === s.id}
+            onSelect={() => pick("query", s.id)}
             isLast={i === QUERY_STEPS.length - 1}
           />
         ))}
       </div>
+      {selectedStep ? (
+        <div className="pipeline-detail">
+          <strong>{selectedStep.icon} {selectedStep.label}:</strong> {selectedStep.detail}
+        </div>
+      ) : (
+        <div className="pipeline-hint">Click any step to see what it does.</div>
+      )}
     </div>
   );
 }
@@ -96,8 +132,8 @@ function StatusBar({ status }) {
       <span>Nomic Embed</span>
       {dot(status.chromadb.ok)}
       <span>ChromaDB ({status.chromadb.chunks} chunks)</span>
-      {dot(status.groq.ok)}
-      <span>Groq ({status.groq.model})</span>
+      {dot(status.ollama.chat_available)}
+      <span>Local LLM ({status.ollama.chat_model})</span>
       {!status.ready && (
         <span className="status-warning">⚠ System not fully ready — check setup</span>
       )}
@@ -107,12 +143,14 @@ function StatusBar({ status }) {
 
 // ── Ingestion Panel ───────────────────────────────────────────────────────────
 
-function IngestPanel({ onIngestDone, onPipelineUpdate }) {
+function IngestPanel({ onIngestDone, onPipelineUpdate, chunkCount = 0 }) {
   const [files,    setFiles]    = useState([]);
   const [selected, setSelected] = useState("");
   const [loading,  setLoading]  = useState(false);
+  const [clearing, setClearing] = useState(false);
   const [result,   setResult]   = useState(null);
   const [error,    setError]    = useState("");
+  const [notice,   setNotice]   = useState("");
   const [chunks,   setChunks]   = useState([]);
 
   useEffect(() => {
@@ -123,6 +161,28 @@ function IngestPanel({ onIngestDone, onPipelineUpdate }) {
   }, []);
 
   const INGEST_IDS = ["pdf", "extract", "chunk", "embed", "store"];
+
+  const clearDatabase = async () => {
+    if (!window.confirm(
+      `Remove all ${chunkCount} indexed chunks from ChromaDB? PDFs in data/ will remain available to ingest again.`
+    )) return;
+
+    setClearing(true);
+    setError("");
+    setNotice("");
+    try {
+      const data = await api("/reset", { method: "POST" });
+      setResult(null);
+      setChunks([]);
+      setNotice(`ChromaDB cleared (${data.deleted_chunks} chunks). Source PDFs are ready to ingest again.`);
+      onPipelineUpdate({ ingestActive: null, ingestDone: [] });
+      onIngestDone();
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setClearing(false);
+    }
+  };
 
   const ingest = async () => {
     if (!selected) return;
@@ -171,15 +231,26 @@ function IngestPanel({ onIngestDone, onPipelineUpdate }) {
         </div>
       )}
 
-      <button
-        className="btn primary"
-        onClick={ingest}
-        disabled={loading || !selected}
-      >
-        {loading ? "⏳ Ingesting…" : "🚀 Ingest PDF"}
-      </button>
+      <div className="ingest-actions">
+        <button
+          className="btn primary"
+          onClick={ingest}
+          disabled={loading || clearing || !selected}
+        >
+          {loading ? "⏳ Ingesting…" : "🚀 Ingest PDF"}
+        </button>
+        <button
+          className="btn danger"
+          onClick={clearDatabase}
+          disabled={loading || clearing || chunkCount === 0}
+          title="Remove indexed vectors; source PDFs will remain available for re-ingestion"
+        >
+          {clearing ? "⏳ Clearing…" : `Clear ChromaDB (${chunkCount})`}
+        </button>
+      </div>
 
       {error && <div className="error-box">❌ {error}</div>}
+      {notice && <div className="success-box">✓ {notice}</div>}
 
       {result && (
         <div className="ingest-stats">
@@ -499,6 +570,7 @@ export default function App() {
           <IngestPanel
             onIngestDone={handleIngestDone}
             onPipelineUpdate={handleIngestPipeline}
+            chunkCount={sysStatus?.chromadb?.chunks ?? 0}
           />
           <QueryPanel
             onPipelineUpdate={handleQueryPipeline}

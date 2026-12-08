@@ -1,0 +1,2 @@
+{"source": "Unica Journey 26.1.0 Upgrade Guide p59", "documented_for": ["oracle"], "note": "Only if the email column is currently NOT NULL. The agent checks this first in a dry-run (see precheck).", "params": ["SCHEMA"], "changes_data": false,
+ "precheck": "SELECT nullable FROM all_tab_columns WHERE owner = UPPER('{{SCHEMA}}') AND table_name = 'JOURNEYDELIVERRESPONSEMASTER' AND column_name = 'EMAIL'"}

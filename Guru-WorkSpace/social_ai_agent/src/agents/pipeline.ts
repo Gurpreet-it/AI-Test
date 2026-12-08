@@ -9,7 +9,7 @@ const SKIPPED: AgentResult = { success: false, message: "Skipped" };
 /** Row a "content only" / "images only" run should act on. */
 async function pickTarget(brand: ContentBrand, id?: string, needs?: "content" | "images") {
   const rows = await ExcelManager.readAll(brand);
-  if (id) return rows.find((r) => r.id === id);
+  if (id) return rows.find((r) => r.id === id && r.brand === brand);
   const open = rows.filter((r) =>
     needs === "content" ? !r.linkedinPost : needs === "images" ? !r.promptFile : true
   );
@@ -32,7 +32,7 @@ async function writeContent(row: ContentRow): Promise<AgentResult> {
 }
 
 async function writeImagePrompt(row: ContentRow): Promise<AgentResult> {
-  const res = await new ImageGenerator().run(row.topic, row.brand);
+  const res = await new ImageGenerator().run(row.topic, row.brand, row.research);
   if (res.success) await ExcelManager.updateById(row.id, { promptFile: res.filePath });
   return { success: res.success, message: res.filePath };
 }
@@ -48,13 +48,17 @@ export async function runPipeline(
   let content = SKIPPED;
   let images = SKIPPED;
 
-  if (step === "full" || step === "topic") {
+  if (step === "topic" || (step === "full" && !id)) {
     // customTopic set -> user-supplied topic; unset -> auto-generate
     topic = await new TopicGenerator().run(brand, customTopic);
     if (step === "topic" || !topic.success || !topic.data) {
       return { topic, content, images, ranAt };
     }
     id = topic.data.id;
+  }
+
+  if (step === "full" && id && !(await pickTarget(brand, id))) {
+    return { topic, content: { success: false, message: "Topic not found in this track" }, images, ranAt };
   }
 
   if (step === "full" || step === "content") {

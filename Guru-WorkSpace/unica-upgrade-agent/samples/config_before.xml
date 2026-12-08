@@ -1,0 +1,1 @@
+<category name="Campaign"><category name="partitions"><category name="partition1"><property name="listenerPort">4664</property><property name="dbPassword">x</property><property name="tempTablePrefix">UAC</property></category></category></category>

@@ -34,10 +34,21 @@ from urllib.parse import parse_qs, urlparse
 
 import requests
 from dotenv import load_dotenv
+from langsmith import traceable
+from langsmith.wrappers import wrap_openai
 
 # .env lives in the project root (one level above /webapp)
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 load_dotenv(PROJECT_ROOT / ".env")
+
+TRACING_ENABLED = os.getenv("LANGSMITH_TRACING", "false").strip().lower() in {
+    "true", "1", "yes", "on",
+}
+if TRACING_ENABLED and not os.getenv("LANGSMITH_API_KEY", "").strip():
+    raise RuntimeError(
+        "LANGSMITH_TRACING is enabled but LANGSMITH_API_KEY is missing. "
+        "Set the key in the project .env or disable tracing."
+    )
 
 import sys  # noqa: E402
 if str(PROJECT_ROOT) not in sys.path:
@@ -109,7 +120,8 @@ def openai_client():
         from openai import OpenAI
         if not os.getenv("OPENAI_API_KEY"):
             raise RuntimeError("OPENAI_API_KEY is not set in .env")
-        _openai = OpenAI()
+        client = OpenAI()
+        _openai = wrap_openai(client) if TRACING_ENABLED else client
     return _openai
 
 
@@ -130,7 +142,12 @@ def health() -> dict:
     status = {"qdrant": False, "llm": False, "jira": bool(JIRA_BASE_URL and JIRA_TOKEN),
               "figma": bool(FIGMA_TOKEN), "provider": LLM_PROVIDER,
               "model": OPENAI_MODEL if LLM_PROVIDER == "openai" else OLLAMA_MODEL,
-              "collection": COLLECTION, "points": None}
+              "collection": COLLECTION, "points": None,
+              "langsmith": {
+                  "enabled": TRACING_ENABLED,
+                  "project": os.getenv("LANGSMITH_PROJECT", "default"),
+                  "endpoint": os.getenv("LANGSMITH_ENDPOINT", "https://api.smith.langchain.com"),
+              }}
     try:
         info = qdrant().get_collection(COLLECTION)
         status["qdrant"] = True
@@ -208,6 +225,7 @@ def feature_counts() -> list[dict]:
 RRF_K = 60  # standard Reciprocal Rank Fusion constant
 
 
+@traceable(name="Qdrant Test-Case Retrieval", run_type="retriever")
 def retrieve(query: str, top_k: int = 5, product: str | None = None,
              min_score: float = 0.0, feature: str | None = None, expand: bool = True) -> list[dict]:
     """Semantic search over ingested test cases.
@@ -327,6 +345,9 @@ def strip_reasoning(text: str) -> str:
     return text.strip()
 
 
+@traceable(name="TestCaseGENI Model Call", run_type="llm",
+           metadata={"ls_provider": LLM_PROVIDER,
+                     "ls_model_name": OPENAI_MODEL if LLM_PROVIDER == "openai" else OLLAMA_MODEL})
 def llm_chat(messages: list[dict], json_mode: bool = False, images: list[str] | None = None,
              temperature: float = 0.3, max_tokens: int = 4000) -> str:
     """

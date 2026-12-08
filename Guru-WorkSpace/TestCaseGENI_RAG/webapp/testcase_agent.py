@@ -16,6 +16,7 @@ import re
 from typing import Any
 
 import rag_core as rc
+from langsmith import traceable
 
 log = logging.getLogger("testcasegeni.agent")
 
@@ -118,6 +119,7 @@ def _truthy(v) -> bool:
     return v is True or v == 1 or (isinstance(v, str) and v.strip().lower() in ("true", "yes", "1"))
 
 
+@traceable(name="TestCaseGENI Web Chat", run_type="chain")
 def chat_answer(message: str, history: list[dict] | None = None, product: str | None = None,
                 top_k: int = 5, feature: str | None = None) -> dict:
     history = (history or [])[-8:]  # bound prompt size
@@ -219,7 +221,7 @@ def safe_story_id(story_id: str | None) -> str:
 # --------------------------------------------------------------------------- #
 import os
 import re
-from concurrent.futures import ThreadPoolExecutor
+from langsmith.utils import ContextThreadPoolExecutor as ThreadPoolExecutor
 
 GEN_MAX_TOKENS = int(os.getenv("LLM_MAX_TOKENS", "8000"))
 GEN_PARALLEL = int(os.getenv("LLM_PARALLEL", "3"))
@@ -378,6 +380,7 @@ def _extract_from_part(part: dict) -> dict:
     return data if isinstance(data, dict) else {"requirements": data}
 
 
+@traceable(name="Extract Testable Requirements", run_type="chain")
 def extract_requirements(ctx: dict) -> tuple[list[dict], list[dict], list[str]]:
     """Returns (verified_requirements, rejected_requirements, open_questions)."""
     verified, rejected, questions = [], [], []
@@ -445,6 +448,7 @@ def _run_chunks(chunks, ctx, product, top_k, extra="", feature=None):
         return list(ex.map(lambda c: (c, _safe(_gen_for_chunk, c, ctx, product, top_k, extra, feature)), chunks))
 
 
+@traceable(name="TestCaseGENI Web Generation", run_type="chain")
 def generate_testcases(story_id=None, figma_url=None, design_doc=None, screenshot=None, notes=None,
                        product=None, top_k: int = 5, num_cases: int | None = None,
                        feature: str | None = None) -> dict:

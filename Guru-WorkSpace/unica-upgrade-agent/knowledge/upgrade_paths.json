@@ -1,0 +1,46 @@
+{
+  "_note": "Upgrade routes per target version. Each target records its source page. 'options' are alternatives; the upgrade owner picks one.",
+  "targets": {
+    "26.1.0": {
+      "status": "VERIFIED_FROM_DOCS",
+      "source": "https://help.hcl-software.com/unica/CommonGuides/en/26.1.0/Installation/unica_upgrade_paths.html",
+      "on_prem": [
+        {"from_min": "10.1", "from_max_exclusive": "11", "label": "10.1.x", "options": [
+          {"name": "Option 1", "hops": [{"to": "12.1.0", "method": "Fast Upgrade"}, {"to": "26.1.0", "method": "In-place upgrade"}]},
+          {"name": "Option 2", "hops": [{"to": "26.1.0", "method": "Fast Upgrade"}]}]},
+        {"from_min": "11", "from_max_exclusive": "12", "label": "11.x.x", "options": [
+          {"name": "Option 1", "hops": [{"to": "12.1.0", "method": "Fast Upgrade"}, {"to": "26.1.0", "method": "In-place upgrade"}]},
+          {"name": "Option 2", "hops": [{"to": "26.1.0", "method": "Fast Upgrade"}]}]},
+        {"from_min": "12.0", "from_max_exclusive": "12.1", "label": "12.0.x", "options": [
+          {"name": "Option 1", "hops": [{"to": "12.1.0", "method": "Fast Upgrade"}, {"to": "26.1.0", "method": "In-place upgrade"}]},
+          {"name": "Option 2", "hops": [{"to": "26.1.0", "method": "Fast Upgrade"}]}]},
+        {"from_min": "12.1", "from_max_exclusive": "13", "label": "12.1.x", "options": [
+          {"name": "Option 1", "hops": [{"to": "26.1.0", "method": "In-place upgrade"}]},
+          {"name": "Option 2", "hops": [{"to": "26.1.0", "method": "Fast Upgrade"}]}]},
+        {"from_min": "25.1.0", "from_max_exclusive": "25.1.2", "label": "25.1.0 / 25.1.0.1 / 25.1.1", "options": [
+          {"name": "Only route", "hops": [{"to": "26.1.0", "method": "In-place upgrade"}]}]}
+      ],
+      "cloud_native_from_on_prem": {
+        "from_min": "10.1",
+        "rule": "Upgrade directly to 26.1.0 (10.1.x, 11.x.x, 12.0.x, 12.1.x, 25.1.x).",
+        "special": "If source is 10.1.x or 11.x.x on Oracle, SQL Server or DB2 and moving to HCL Cloud / HCL Now: Fast Upgrade to 26.1.0 first, then migrate the database to MariaDB, then add new products."
+      },
+      "cloud_native_to_cloud_native": "In-place upgrade from the existing version to 26.1.0."
+    },
+    "12.1.2": {
+      "status": "VERIFIED_FROM_DOCS",
+      "source": "https://help.hcl-software.com/unica/Campaign/en/12.1.2/Installation/upgrade/planning_upgrade.html",
+      "on_prem": [
+        {"from_min": "0", "from_max_exclusive": "8.6", "label": "< 8.6", "options": [{"name": "Only route", "hops": [
+          {"to": "8.6.0", "method": "Fast Upgrade"}, {"to": "12.1.0", "method": "Fast Upgrade"}, {"to": "12.1.2", "method": "In-place upgrade"}]}]},
+        {"from_min": "8.6", "from_max_exclusive": "11.1", "label": "8.6 to 11.0.x", "options": [{"name": "Only route", "hops": [
+          {"to": "12.1.0", "method": "Fast Upgrade"}, {"to": "12.1.2", "method": "In-place upgrade"}]}]},
+        {"from_min": "11.1", "from_max_exclusive": "12.1", "label": "11.1.x / 12.0.x", "options": [
+          {"name": "Option 1", "hops": [{"to": "12.1.0", "method": "In-place upgrade"}, {"to": "12.1.2", "method": "In-place upgrade"}]},
+          {"name": "Option 2", "hops": [{"to": "12.1.0", "method": "Fast Upgrade"}, {"to": "12.1.2", "method": "In-place upgrade"}]}]},
+        {"from_min": "12.1", "from_max_exclusive": "12.1.2", "label": "12.1.0.x / 12.1.1", "options": [{"name": "Only route", "hops": [
+          {"to": "12.1.2", "method": "In-place upgrade"}]}]}
+      ]
+    }
+  }
+}

@@ -11,6 +11,7 @@ Run the interactive web dashboard with product selection and real-time reporting
 
 ```bash
 cd "Guru-WorkSpace/DeepEval"
+venv/bin/python -m pip install -r requirements.txt
 venv/bin/python ui/server.py --port 8000
 # Open http://localhost:8000 in your browser
 # Select a product from the dropdown and click "Run Tests"
@@ -52,14 +53,18 @@ lsof -i :8000 | grep LISTEN
 
 The server automatically serves:
 - The dashboard UI (`index.html`)
-- Test cases JSON (`unica_maxai/test_cases.json`)
+- Test cases API (`/unica_maxai/test_cases.json`), populated from the product Excel files
 - API endpoint (`/ask`) for running individual test cases
 
-### Installation of Deepeval
-* ```python3 -m venv venv```
-* ```source venv/bin/activate```
-* ```pip install --upgrade pip```
-* ```pip install -U deepeval requests```
+### Installation of DeepEval
+
+```bash
+python3 -m venv venv
+venv/bin/python -m pip install -r requirements.txt
+```
+
+Run the dashboard with the same `venv/bin/python`; the requirements include
+`openpyxl` for loading the product Excel workbooks.
 
 ## Contents
 
@@ -74,13 +79,13 @@ DeepEval/
     ├── api_client.py   # token -> login -> query chain, retries, error handling
     ├── judge.py        # local LLM wrapped as a DeepEval judge
     ├── models.py       # MaxAITestCase data model
-    ├── test_cases/     # test case data, one file per Unica product
-    │   ├── campaign.py
-    │   ├── interact.py
-    │   ├── journey.py
-    │   ├── deliver.py
-    │   ├── offer.py
-    │   └── __init__.py # aggregates all products into TEST_CASES
+    ├── test_cases/     # editable Excel test cases, one workbook per product
+    │   ├── campaign.xlsx
+    │   ├── interact.xlsx
+    │   ├── journey.xlsx
+    │   ├── deliver.xlsx
+    │   ├── offer.xlsx
+    │   └── __init__.py # loads workbooks into TEST_CASES
     ├── metrics.py      # builds the 7 DeepEval metrics
     ├── report.py       # per-test-case + summary report formatting
     ├── html_report.py  # self-contained interactive HTML report
@@ -103,6 +108,33 @@ ollama serve
 ```
 
 `.env.local` is git-ignored — never commit real credentials.
+
+## LangSmith observability for `BasicTest-Deepevalv.py`
+
+The basic answer-relevancy test wraps its OpenAI-compatible Groq judge with
+LangSmith's OpenAI integration. To enable tracing:
+
+1. Create a LangSmith API key in [LangSmith settings](https://smith.langchain.com/settings).
+2. Add these settings to the project-root `.env.local` (keep your existing settings):
+
+   ```dotenv
+   LANGSMITH_TRACING=true
+   LANGSMITH_API_KEY=your-langsmith-api-key
+   LANGSMITH_PROJECT=deepeval-basic-tests
+   ```
+
+3. Install project dependencies if needed, then run the test:
+
+   ```bash
+   venv/bin/python -m pip install -r requirements.txt
+   venv/bin/python -m pytest -s BasicTest-Deepevalv.py
+   ```
+
+Open the `deepeval-basic-tests` project in LangSmith to inspect the judge's
+model-call traces. Tracing is disabled unless `LANGSMITH_TRACING=true`; enabling
+it without an API key reports a configuration error. Traces include model
+prompts and responses and are sent to LangSmith, so avoid enabling tracing for
+sensitive test data unless its use is approved.
 
 ## Authentication
 
@@ -187,8 +219,8 @@ pytest Unica-MaxAi-DeepEval.py -v
 
 ### Running a single product
 
-All 50 cases are split across five products (10 each): `campaign`, `deliver`,
-`interact`, `journey`, `offer`.
+The 43 shipped cases are split across five products: 10 each for `campaign`,
+`deliver`, `journey`, and `offer`, and 3 for `interact`.
 
 ```bash
 # custom report entrypoint — --product is repeatable
@@ -203,16 +235,20 @@ pytest Unica-MaxAi-DeepEval.py -v -k "interact or journey"
 
 ## Test case structure
 
-Add or edit cases in the relevant file under `unica_maxai/test_cases/`:
+Add or edit rows in the product's workbook under `unica_maxai/test_cases/`.
+Keep the four column headers unchanged:
 
-```python
-MaxAITestCase(
-    question="...",
-    expected_answer="...",
-    expected_context=["...ground-truth reference passages..."],
-    metadata={"category": "...", "difficulty": "...", "test_type": "..."},
-)
-```
+| Column | Contents |
+|---|---|
+| `question` | Question sent to the MaxAI API; required |
+| `expected_answer` | Reference answer for scoring; multiline text is supported |
+| `expected_context` | JSON array of reference passages, e.g. `["passage one", "passage two"]`; use `[]` for none |
+| `metadata` | JSON object with the matching product category, e.g. `{"category":"interact","difficulty":"easy","test_type":"simple_factual"}` |
+
+The CLI loads the workbooks at startup. The dashboard reloads them when listing
+or starting tests; changes to a workbook do not require editing Python files.
+Save and close the workbook before running an evaluation. Install dependencies
+with `pip install -r requirements.txt` to include the Excel reader.
 
 The shipped cases are **templates** covering the 10 requested scenarios
 (simple factual, multi-step, multi-document, ambiguous wording, answer
@@ -314,10 +350,10 @@ the suite.
 
 ## Extending
 
-- **New test case for an existing product:** add a `MaxAITestCase(...)`
-  entry to the relevant file in `test_cases/` (e.g. `test_cases/campaign.py`).
-- **New product:** create `test_cases/<product>.py` with a
-  `<PRODUCT>_TEST_CASES` list, then import/spread it into `TEST_CASES` in
+- **New test case for an existing product:** add a row in its workbook (e.g.
+  `test_cases/campaign.xlsx`).
+- **New product:** copy a workbook as `test_cases/<product>.xlsx`, update the
+  `category` in every metadata cell, and add its name to `PRODUCTS` in
   `test_cases/__init__.py`.
 - **New metric:** add it in `metrics.py::build_metrics`, plus a
   `(key, "Display Name")` tuple in `report.py::METRIC_DISPLAY_ORDER`.

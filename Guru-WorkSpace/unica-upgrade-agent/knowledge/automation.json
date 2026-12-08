@@ -1,0 +1,350 @@
+{
+  "_note": "Full-automation overrides. Key = plan step id. 'op' is a name in agent/dispatch.py OPERATIONS. 'class' decides approvals: check 0, backup 1, control 1, install 2 (two OS logins, backups verified), schema 2 (+ allow_schema_execution policy, SQL documented for the DB).",
+  "contexts": {
+    "Platform": [
+      "unica"
+    ],
+    "Campaign": [
+      "Campaign"
+    ],
+    "Interact": [
+      "interactRT",
+      "InteractDT"
+    ],
+    "Plan": [
+      "plan"
+    ],
+    "Journey": [
+      "journey"
+    ],
+    "COM": [
+      "Offer"
+    ]
+  },
+  "steps": {
+    "suite-jre": {
+      "op": "backup_files",
+      "class": "backup",
+      "args": {
+        "paths": [
+          "{{UNICA_HOME}}/jre"
+        ],
+        "product": "Platform"
+      },
+      "text": "Agent archives <UNICA_HOME>/jre (custom certificates and files) before the installer replaces it."
+    },
+    "suite-respfiles": {
+      "op": "clean_response_files",
+      "class": "control",
+      "text": "Agent removes old installer.properties / installer_*.properties from the installer directory and the home directory."
+    },
+    "plt-backup": {
+      "op": "backup_full",
+      "class": "backup",
+      "args": {
+        "product": "Platform",
+        "paths": [
+          "{{PLATFORM_HOME}}"
+        ],
+        "configtool_export": true
+      },
+      "text": "Agent backs up the Platform system tables (vendor tool), exports the full configuration with configTool, and archives PLATFORM_HOME. Verified before the gate clears."
+    },
+    "plt-undeploy": {
+      "op": "appserver",
+      "class": "control",
+      "args": {
+        "action": "undeploy",
+        "contexts": [
+          "unica"
+        ]
+      },
+      "text": "Agent stops the app server and undeploys unica."
+    },
+    "plt-installer": {
+      "op": "silent_install",
+      "class": "install",
+      "args": {
+        "product": "Platform"
+      },
+      "text": "Agent renders response files from the inventory, runs the Unica installer silently for Platform, deletes the response files, scans the installer log."
+    },
+    "plt-quartz": {
+      "op": "tool:quartzjobtool",
+      "class": "install"
+    },
+    "plt-deploy": {
+      "op": "deploy_and_check",
+      "class": "control",
+      "args": {
+        "product": "Platform",
+        "contexts": [
+          "unica"
+        ]
+      },
+      "text": "Agent redeploys unica, starts the app server, probes the login page and scans the logs."
+    },
+    "cmp-backup": {
+      "op": "backup_full",
+      "class": "backup",
+      "args": {
+        "product": "Campaign",
+        "paths": [
+          "{{CAMPAIGN_HOME}}"
+        ],
+        "configtool_export": true
+      },
+      "text": "Agent backs up Campaign system tables, exports configuration, archives CAMPAIGN_HOME and partitions."
+    },
+    "cmp-undeploy": {
+      "op": "appserver",
+      "class": "control",
+      "args": {
+        "action": "undeploy",
+        "contexts": [
+          "Campaign"
+        ]
+      },
+      "text": "Agent stops the listener and app server and undeploys Campaign."
+    },
+    "cmp-installer": {
+      "op": "silent_install",
+      "class": "install",
+      "args": {
+        "product": "Campaign"
+      }
+    },
+    "cmp-preupgrade": {
+      "op": "tool:ac_preupgrade",
+      "class": "install"
+    },
+    "cmp-acupgrade": {
+      "op": "tool:ac_upgrade_tool",
+      "class": "install"
+    },
+    "cmp-segment-upgrade": {
+      "op": "tool:segment_upgrade_tool",
+      "class": "install"
+    },
+    "cmp-cdm-ddl": {
+      "op": "sql",
+      "class": "schema",
+      "args": {
+        "sql_id": "campaign-cdm-contacthistory"
+      },
+      "text": "Agent runs the documented ua_contacthistory DDL for the customer's database (only where HCL documents it)."
+    },
+    "cmp-deploy": {
+      "op": "deploy_and_check",
+      "class": "control",
+      "args": {
+        "product": "Campaign",
+        "contexts": [
+          "Campaign"
+        ]
+      }
+    },
+    "int-backup": {
+      "op": "backup_full",
+      "class": "backup",
+      "args": {
+        "product": "Interact",
+        "paths": [
+          "{{INTERACT_HOME}}"
+        ],
+        "configtool_export": true
+      }
+    },
+    "int-undeploy": {
+      "op": "appserver",
+      "class": "control",
+      "args": {
+        "action": "undeploy",
+        "contexts": [
+          "interactRT",
+          "InteractDT"
+        ]
+      }
+    },
+    "int-installer": {
+      "op": "silent_install",
+      "class": "install",
+      "args": {
+        "product": "Interact"
+      }
+    },
+    "int-dt-tool": {
+      "op": "tool:aci_upgrade_tool",
+      "class": "install"
+    },
+    "int-rt-tools": {
+      "op": "tool:aci_upgrade_tool_rt",
+      "class": "install"
+    },
+    "int-redeploy": {
+      "op": "deploy_and_check",
+      "class": "control",
+      "args": {
+        "product": "Interact",
+        "contexts": [
+          "interactRT",
+          "InteractDT"
+        ]
+      }
+    },
+    "pln-dupes": {
+      "op": "sql",
+      "class": "check",
+      "args": {
+        "sql_id": "plan-duplicate-requests"
+      },
+      "text": "Agent runs the read-only duplicate project-request query. Rows returned block the plan until a human resolves them."
+    },
+    "pln-backup": {
+      "op": "backup_full",
+      "class": "backup",
+      "args": {
+        "product": "Plan",
+        "paths": [
+          "{{PLAN_HOME}}"
+        ],
+        "configtool_export": true
+      }
+    },
+    "pln-installer": {
+      "op": "silent_install",
+      "class": "install",
+      "args": {
+        "product": "Plan"
+      }
+    },
+    "pln-deploy": {
+      "op": "deploy_and_check",
+      "class": "control",
+      "args": {
+        "product": "Plan",
+        "contexts": [
+          "plan"
+        ]
+      }
+    },
+    "jrn-backup": {
+      "op": "backup_full",
+      "class": "backup",
+      "args": {
+        "product": "Journey",
+        "paths": [
+          "{{JOURNEY_HOME}}"
+        ],
+        "configtool_export": false
+      }
+    },
+    "jrn-installer": {
+      "op": "silent_install",
+      "class": "install",
+      "args": {
+        "product": "Journey"
+      }
+    },
+    "jrn-oracle": {
+      "op": "sql",
+      "class": "schema",
+      "args": {
+        "sql_id": "journey-oracle-recompile"
+      },
+      "text": "Agent recompiles invalid Oracle objects in the Journey schema (documented block). The email NULL change is a separate step journey-oracle-email-null, run only when the precheck shows NOT NULL."
+    },
+    "jrn-deploy": {
+      "op": "deploy_and_check",
+      "class": "control",
+      "args": {
+        "product": "Journey",
+        "contexts": [
+          "journey"
+        ]
+      }
+    },
+    "plt-verify": {
+      "op": "postchecks",
+      "class": "check",
+      "args": {
+        "product": "Platform"
+      }
+    },
+    "int-verify": {
+      "op": "postchecks",
+      "class": "check",
+      "args": {
+        "product": "Interact"
+      }
+    },
+    "pln-verify": {
+      "op": "postchecks",
+      "class": "check",
+      "args": {
+        "product": "Plan"
+      }
+    },
+    "jrn-verify": {
+      "op": "postchecks",
+      "class": "check",
+      "args": {
+        "product": "Journey"
+      }
+    },
+    "suite-final-verify": {
+      "op": "postchecks_all",
+      "class": "check"
+    }
+  },
+  "rollback": {
+    "_note": "Inserted automatically when an install or schema step fails, scoped to the products touched so far. Needs two approvals from two logins.",
+    "steps": [
+      {
+        "id": "rb-stop",
+        "op": "appserver",
+        "class": "control",
+        "args": {
+          "action": "stop"
+        },
+        "text": "Stop the app server and listeners."
+      },
+      {
+        "id": "rb-files",
+        "op": "restore_files",
+        "class": "install",
+        "text": "Restore product directories and jre from the verified archives."
+      },
+      {
+        "id": "rb-db",
+        "op": "restore_db",
+        "class": "schema",
+        "text": "Restore the system table databases from the verified backups."
+      },
+      {
+        "id": "rb-deploy",
+        "op": "deploy_and_check",
+        "class": "control",
+        "text": "Redeploy the original WARs, start the app server, run post-checks against the pre-upgrade version."
+      },
+      {
+        "id": "rb-report",
+        "op": "incident_report",
+        "class": "check",
+        "text": "Write the incident record: failed step, tool logs, logscan matches, timeline from the audit."
+      }
+    ]
+  },
+  "tool_classes": {
+    "unica_installer": "install",
+    "ac_upgrade_tool": "install",
+    "aci_upgrade_tool": "install",
+    "aci_upgrade_tool_rt": "install",
+    "helm_upgrade": "install",
+    "quartzjobtool": "install",
+    "ac_preupgrade": "check",
+    "segment_upgrade_tool": "control",
+    "configtool": "control",
+    "umodbsetup": "install"
+  }
+}

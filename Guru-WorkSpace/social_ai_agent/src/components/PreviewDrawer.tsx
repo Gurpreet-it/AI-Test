@@ -4,17 +4,35 @@ import { useEffect, useState } from "react";
 import { ContentRow } from "@/lib/types";
 import { StatusBadge } from "./StatusBadge";
 
-type Tab = "linkedin" | "instagram" | "prompt";
+type Tab = "linkedin" | "instagram" | "prompt" | "research";
+
+/** Renders text with http(s) links made clickable. */
+function Linkified({ text }: { text: string }) {
+  return (
+    <>
+      {text.split(/(https?:\/\/[^\s)]+)/g).map((part, i) =>
+        /^https?:\/\//.test(part) ? (
+          <a key={i} href={part} target="_blank" rel="noreferrer" style={{ color: "var(--accent-dark)", wordBreak: "break-all" }}>
+            {part}
+          </a>
+        ) : (
+          <span key={i}>{part}</span>
+        )
+      )}
+    </>
+  );
+}
 
 interface Props {
   row: ContentRow;
   busy: boolean;
   onClose: () => void;
+  onApprove?: () => void;
   onRegenerate: (step: "content" | "images") => void;
   onDelete: () => void;
 }
 
-export function PreviewDrawer({ row, busy, onClose, onRegenerate, onDelete }: Props) {
+export function PreviewDrawer({ row, busy, onClose, onApprove, onRegenerate, onDelete }: Props) {
   const [tab, setTab] = useState<Tab>("linkedin");
   const [prompt, setPrompt] = useState("");
   const [copied, setCopied] = useState(false);
@@ -35,7 +53,8 @@ export function PreviewDrawer({ row, busy, onClose, onRegenerate, onDelete }: Pr
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
 
-  const text = tab === "linkedin" ? row.linkedinPost : tab === "instagram" ? row.igScript : prompt;
+  const text =
+    tab === "linkedin" ? row.linkedinPost : tab === "instagram" ? row.igScript : tab === "research" ? row.research : prompt;
   const words = text ? text.split(/\s+/).filter(Boolean).length : 0;
 
   const copy = async () => {
@@ -52,6 +71,7 @@ export function PreviewDrawer({ row, busy, onClose, onRegenerate, onDelete }: Pr
     linkedin: "No LinkedIn post yet — use “Regenerate content”.",
     instagram: "No carousel yet — use “Regenerate content”.",
     prompt: "No image prompt yet — use “Regenerate image prompt”.",
+    research: "No web research for this item. Auto-generated topics are researched from the web; topics you type yourself are not.",
   };
 
   return (
@@ -79,12 +99,17 @@ export function PreviewDrawer({ row, busy, onClose, onRegenerate, onDelete }: Pr
           <button className={`dtab ${tab === "prompt" ? "active" : ""}`} onClick={() => setTab("prompt")}>
             Image prompt
           </button>
+          <button className={`dtab ${tab === "research" ? "active" : ""}`} onClick={() => setTab("research")}>
+            Sources{row.research ? " ●" : ""}
+          </button>
         </div>
 
         <div className="drawer-body">
           {text ? (
             <>
-              <div className={`content-box ${tab === "prompt" ? "mono" : ""}`}>{text}</div>
+              <div className={`content-box ${tab === "prompt" ? "mono" : ""}`}>
+                {tab === "research" ? <Linkified text={text} /> : text}
+              </div>
               <div className="words">{words} words</div>
             </>
           ) : (
@@ -97,6 +122,11 @@ export function PreviewDrawer({ row, busy, onClose, onRegenerate, onDelete }: Pr
 
         <div className="drawer-foot">
           <div className="toolbar">
+            {onApprove && (
+              <button className="btn primary" disabled={busy} onClick={onApprove}>
+                Go ahead — create full content
+              </button>
+            )}
             <button className="btn" disabled={!text} onClick={copy}>
               {copied ? "✓ Copied" : "📋 Copy"}
             </button>

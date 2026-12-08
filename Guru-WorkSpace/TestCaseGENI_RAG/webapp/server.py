@@ -39,6 +39,10 @@ import testcase_agent as agent  # noqa: E402
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 log = logging.getLogger("testcasegeni.server")
+log.info("LangSmith tracing %s; project=%s; endpoint=%s (configuration only, not a delivery check)",
+         "enabled" if rc.TRACING_ENABLED else "disabled",
+         os.getenv("LANGSMITH_PROJECT", "default"),
+         os.getenv("LANGSMITH_ENDPOINT", "https://api.smith.langchain.com"))
 
 STATIC = Path(__file__).resolve().parent / "static"
 OUTPUT_DIR = rc.PROJECT_ROOT / "generated_test_cases"

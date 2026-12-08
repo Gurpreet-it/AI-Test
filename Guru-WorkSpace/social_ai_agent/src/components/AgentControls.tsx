@@ -12,8 +12,10 @@ interface Props {
   onTopicChange: (t: string) => void;
   onRun: (step: PipelineStep) => void;
   onClear: () => void;
+  onPruneOld: () => void;
   canClear: boolean;
   placeholder: string;
+  autoHint: string;
 }
 
 export function AgentControls({
@@ -24,8 +26,10 @@ export function AgentControls({
   onTopicChange,
   onRun,
   onClear,
+  onPruneOld,
   canClear,
   placeholder,
+  autoHint,
 }: Props) {
   const custom = mode === "custom";
   const needsTopic = custom && !topicText.trim();
@@ -74,7 +78,7 @@ export function AgentControls({
             <span className="count">{topicText.length}/500</span>
           </div>
         ) : (
-          <p className="topic-hint">The model picks a fresh topic that isn’t already in your library.</p>
+          <p className="topic-hint">{autoHint}</p>
         )}
       </div>
 
@@ -95,6 +99,14 @@ export function AgentControls({
         </button>
         <button className="btn" disabled={disabled} onClick={() => onRun("images")} title="Create the Gemini image prompt for the latest topic">
           🖼️ Image prompt
+        </button>
+        <button
+          className="btn"
+          disabled={disabled || !canClear}
+          onClick={onPruneOld}
+          title="Delete items older than 30 days in this track"
+        >
+          🧹 Clear 30d+
         </button>
         <button className="btn danger" disabled={disabled || !canClear} onClick={onClear}>
           🗑️ Clear all

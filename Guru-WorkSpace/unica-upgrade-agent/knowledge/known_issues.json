@@ -1,0 +1,198 @@
+{
+  "_note": "Regex patterns matched against installer, upgrade tool and app server logs. 'origin' says where each entry came from. Fixes marked DESTRUCTIVE change data: take a backup, have the DBA review, and follow the linked HCL page exactly. Add entries from real tickets after each upgrade (anonymised).",
+  "issues": [
+    {
+      "id": "U26-MSSQL-USMCONF",
+      "origin": "hcl-docs-26.1.0-fast-upgrade-troubleshooting",
+      "severity": "HIGH",
+      "pattern": "Cannot insert duplicate key row in object 'dbo\\.USM_CONFIGURATION'",
+      "title": "SQL Server: duplicate key on USM_CONFIGURATION during Platform upgrade",
+      "cause": "Unique indexes on USM_CONFIGURATION conflict with migrated data.",
+      "fix": "DESTRUCTIVE (DBA). HCL documents dropping and recreating IX_USM_CONFIGURATION, IX1_ and IX2_ with new column definitions. Follow the troubleshooting page exactly.",
+      "ref": "https://help.hcl-software.com/unica/CommonGuides/en/26.1.0/Installation/fast_upgrade/r_troubleshooting.html"
+    },
+    {
+      "id": "U26-ORA-USMCONFVAL",
+      "origin": "hcl-docs-26.1.0-fast-upgrade-troubleshooting",
+      "severity": "HIGH",
+      "pattern": "ORA-00001.*(USM_CONFIGURATION|UNICA_PLATFORM)|ORA-00001[\\s\\S]*USM_CONFIGURATION_VALUES",
+      "title": "Oracle: unique constraint violated on USM_CONFIGURATION_VALUES",
+      "cause": "Constraint violation while upgrading the Platform configuration after DB migration.",
+      "fix": "DESTRUCTIVE (DBA). Back up USM_CONFIGURATION and USM_CONFIGURATION_VALUES, take a full configTool export, clear both tables, re-import the export, rerun the failing step. Only if the Platform configuration step failed with this error.",
+      "ref": "https://help.hcl-software.com/unica/CommonGuides/en/26.1.0/Installation/fast_upgrade/r_troubleshooting.html"
+    },
+    {
+      "id": "U26-DB2-AUTOID",
+      "origin": "hcl-docs-26.1.0-fast-upgrade-troubleshooting + generic DB2 code",
+      "severity": "HIGH",
+      "pattern": "SQL0803N|SQLCODE=-803",
+      "title": "DB2: duplicate key / constraint violation after system table import",
+      "cause": "DB2 import into the clean environment can leave identity (auto ID) counters behind the data on USM_ and USCH_ tables.",
+      "fix": "DESTRUCTIVE (DBA). Restart each listed identity column at MAX(ID)+1 and commit, as listed on the troubleshooting page. Only if the Platform configuration step failed with constraint errors. If FK constraints are missing, run ManagerSchema_DB2_CreateFKConstraints.sql from PLATFORM_HOME/db.",
+      "ref": "https://help.hcl-software.com/unica/CommonGuides/en/26.1.0/Installation/fast_upgrade/r_troubleshooting.html"
+    },
+    {
+      "id": "U26-CAMP-JDBCPROPS",
+      "origin": "hcl-docs-26.1.0-campaign-fast-upgrade",
+      "severity": "HIGH",
+      "pattern": "(acUpgradeTool|Campaign).*(authentication|Login failed|ORA-01017|invalid username|password authentication failed|SQL30082N)",
+      "title": "Campaign upgrade tool fails to authenticate",
+      "cause": "CAMPAIGN_HOME/install/jdbc.properties missing or holds wrong JDBC URL, Platform DB user or encrypted password.",
+      "fix": "Copy jdbc.properties from Platform/tools/bin to Campaign/install and verify URL and user. Never paste the password into tickets or chat.",
+      "ref": "https://help.hcl-software.com/unica/CommonGuides/en/26.1.0/Installation/fast_upgrade/t_proc_fst_upgrd_cmpgn.html"
+    },
+    {
+      "id": "U26-JAKARTA",
+      "origin": "generic-tomcat10 (inference, verify)",
+      "severity": "MEDIUM",
+      "pattern": "ClassNotFoundException: javax\\.servlet|NoClassDefFoundError: javax/servlet",
+      "title": "Custom code still uses javax.servlet on Tomcat 10.1",
+      "cause": "Tomcat 10.x uses the jakarta.* namespace. Custom filters, SSO plugins or extensions built for javax.* will not load.",
+      "fix": "Rebuild or migrate custom web extensions to jakarta.*. Confirm with product team which HCL extension points are affected."
+    },
+    {
+      "id": "U26-K8S-NONROOT",
+      "origin": "INTERNAL enablement deck 26.1 (cloud-native)",
+      "severity": "MEDIUM",
+      "pattern": "(Permission denied|permission denied|Operation not permitted).*(/docker/unica|/opt/|\\.log)|runAsNonRoot|container has runAsNonRoot",
+      "title": "Pod fails on file permissions under non-root / OpenShift restricted v2",
+      "cause": "26.1 images run as non-root with no privilege escalation. Custom images, hardcoded root paths or volumes owned by root break.",
+      "fix": "Check pod and container securityContext (runAsUser, fsGroup), volume ownership, and that custom images are restricted-v2 compliant."
+    },
+    {
+      "id": "GEN-JDK-001",
+      "origin": "generic-java",
+      "severity": "HIGH",
+      "pattern": "UnsupportedClassVersionError",
+      "title": "Java version mismatch",
+      "cause": "Code compiled for a newer JDK is running on an older JVM.",
+      "fix": "Check JAVA_HOME in setenv and app server start scripts against the 26.1.0 JDK requirement."
+    },
+    {
+      "id": "GEN-JDBC-001",
+      "origin": "generic-java",
+      "severity": "HIGH",
+      "pattern": "ClassNotFoundException:.*(oracle\\.jdbc|com\\.microsoft\\.sqlserver|com\\.ibm\\.db2|org\\.postgresql|org\\.mariadb)",
+      "title": "JDBC driver not on classpath",
+      "cause": "Driver class cannot be loaded. HCL does not ship JDBC drivers.",
+      "fix": "Point JDBCDRIVER_CLASSPATH in setenv to the customer-procured driver JAR."
+    },
+    {
+      "id": "GEN-ORA-942",
+      "origin": "generic-db",
+      "severity": "MEDIUM",
+      "pattern": "ORA-00942",
+      "title": "Oracle: table or view does not exist",
+      "cause": "Wrong schema, missing grants, or tables lost in migration. Note: Oracle 'exp' skips tables with no rows.",
+      "fix": "Check schema and grants. If 'exp' was used, empty tables may be missing; see troubleshooting page for the ALLOCATE EXTENT approach (DBA review)."
+    },
+    {
+      "id": "GEN-MEM-001",
+      "origin": "generic-java",
+      "severity": "HIGH",
+      "pattern": "java\\.lang\\.OutOfMemoryError",
+      "title": "JVM out of memory",
+      "cause": "Heap too small, or old and new environments share one host.",
+      "fix": "Increase JVM memory. HCL recommends separate hardware for the clean 26.1.0 environment."
+    },
+    {
+      "id": "GEN-NET-001",
+      "origin": "generic-java",
+      "severity": "MEDIUM",
+      "pattern": "Address already in use|BindException",
+      "title": "Port already in use",
+      "cause": "Old and new environment on the same host, or old process still running.",
+      "fix": "Stop the conflicting process or change ports for the new environment."
+    },
+    {
+      "id": "U26-JVM-MAXPERMSIZE",
+      "pattern": "Unrecognized VM option 'MaxPermSize",
+      "severity": "HIGH",
+      "cause": "-XX:MaxPermSize is still in setenv/standalone.conf. It was removed after Java 8 and JDK 17 refuses to start.",
+      "fix": "Remove -XX:MaxPermSize (use -XX:MaxMetaspaceSize if a limit is needed) and restart.",
+      "source": "Journey guide p62, Interact guide p54 (both still print the option)",
+      "destructive": false
+    },
+    {
+      "id": "U26-MSSQL-JDBC-ENCRYPT",
+      "pattern": "(The driver could not establish a secure connection|PKIX path building failed.*sqlserver|encrypt property is set to .?true)",
+      "severity": "HIGH",
+      "cause": "mssql-jdbc 13.x defaults to encryption. Interact/InteractDT upgrade tool JDBC URLs lack encrypt/trustServerCertificate.",
+      "fix": "Append ;encrypt=true;trustServerCertificate=true to the JDBC URL in InteractDT and Interact tools/upgrade setenv, conf/jdbc.properties and install/jdbc.properties, then rerun.",
+      "source": "Interact guide p33",
+      "destructive": false
+    },
+    {
+      "id": "U26-PLAN-UAPCONTEXT",
+      "pattern": "UAPContext Init failed",
+      "severity": "HIGH",
+      "cause": "Plan upgrade did not complete (DB not upgraded before deploy, or upgrade processes not run).",
+      "fix": "Undeploy, confirm umodbsetup/DB upgrade completed, redeploy, then Settings > Plan Settings > Unica Plan Upgrade and run the processes.",
+      "source": "Plan guide p20",
+      "destructive": false
+    },
+    {
+      "id": "U26-ORA-SQLPLUS-BLANKLINE",
+      "pattern": "(SP2-0042|SP2-0734|unknown command beginning)",
+      "severity": "MEDIUM",
+      "cause": "uare_lookup_create_Oracle.sql contains a blank line inside a CREATE TABLE statement; sqlplus treats a blank line as statement end (HMA-356140).",
+      "fix": "Run SET SQLBLANKLINES ON in sqlplus before executing the script, or remove the blank line.",
+      "source": "Superset guide p52 (known issue HMA-356140); SQLBLANKLINES workaround is a standard sqlplus setting, verify on your client",
+      "destructive": false
+    },
+    {
+      "id": "U26-PLT-QUARTZ",
+      "pattern": "(org\\.quartz.*(ClassNotFound|JobPersistenceException)|Couldn't retrieve trigger|scheduled job.*failed to start)",
+      "severity": "HIGH",
+      "cause": "quartzjobtool was not run after the Platform upgrade.",
+      "fix": "Run <PLATFORM_HOME>/tools/bin/quartzjobtool.sh (or .bat) and restart Platform.",
+      "source": "Platform guide p21",
+      "destructive": false
+    },
+    {
+      "id": "U26-JRN-IGNITE-LOCAL",
+      "pattern": "(CacheMode\\.LOCAL|LOCAL cache mode is not supported|partitionInfoCache|platformConfigCache)",
+      "severity": "HIGH",
+      "cause": "Ignite 2.17 (12.1.11+) no longer supports LOCAL caches left on disk by 12.1.7 to 12.1.10 / 25.1 / 25.1.0.1.",
+      "fix": "Stop Web and Engine, run the IgniteFixUtility for your base version with Java 1.8, confirm the *cache_data.dat files are removed, then upgrade. Contact support if files remain.",
+      "source": "Journey guide p8-10",
+      "destructive": false
+    },
+    {
+      "id": "U26-JRN-INVALID-OBJECTS",
+      "pattern": "(ORA-04063|ORA-06550.*(process_journey_goals_hist|TRIGGER)|has errors.*INVALID)",
+      "severity": "MEDIUM",
+      "cause": "Oracle triggers or procedures in the Journey schema became INVALID during the 26.1 upgrade.",
+      "fix": "Query user_objects WHERE status='INVALID' and run ALTER <type> <name> COMPILE as per the Journey guide block.",
+      "source": "Journey guide p59-60",
+      "destructive": false
+    },
+    {
+      "id": "U26-INT-CONTEXT-ROOT",
+      "pattern": "(/interact/jsp/admin\\.jsp.*404|InteractDT.*404|context root)",
+      "severity": "MEDIUM",
+      "cause": "Interact runtime or design time deployed with the wrong context root.",
+      "fix": "Runtime must be /interact and design time /InteractDT.",
+      "source": "Interact guide p41",
+      "destructive": false
+    },
+    {
+      "id": "U26-HELM2-SYNTAX",
+      "pattern": "(unknown flag: --name|unknown flag: --purge|repo stable not found)",
+      "severity": "MEDIUM",
+      "cause": "RTP deployment guide uses Helm 2 syntax; Helm 3 is in use.",
+      "fix": "Use 'helm install <release> <chart>' and 'helm uninstall <release>'; add the ingress-nginx repo explicitly.",
+      "source": "RTP guide p13, p25",
+      "destructive": false
+    },
+    {
+      "id": "U26-K8S-PERMISSION",
+      "pattern": "(Permission denied.*/(mnt|opt)/|EACCES)",
+      "severity": "MEDIUM",
+      "cause": "Pod runs non-root (restricted-v2) and the mount or path is not writable.",
+      "fix": "Fix fsGroup/ownership on the PVC or path; do not relax the SCC.",
+      "source": "INTERNAL deck (non-root containers)",
+      "destructive": false
+    }
+  ]
+}

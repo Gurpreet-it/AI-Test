@@ -18,7 +18,7 @@
     #   export OPENAI_API_KEY=your_key_here
     #   deepeval set-openai --model gpt-4o-mini
     # Note: `deepeval set-grok` is xAI's Grok, NOT Groq.com.
-    # Run: pytest test_01_Anwser_Relevancy.py
+    # Run: venv/bin/python -m pytest -s BasicTest-Deepevalv.py
 
 import asyncio
 
@@ -31,6 +31,7 @@ from deepeval.models import DeepEvalBaseLLM
 from deepeval import evaluate
 from dotenv import load_dotenv
 from openai import OpenAI
+from langsmith.wrappers import wrap_openai
 import os
 
 
@@ -40,10 +41,22 @@ load_dotenv(Path(__file__).resolve().parent / ".env.local")
 
 class GroqJudge(DeepEvalBaseLLM):
     def __init__(self):
-        self.client = OpenAI(
+        client = OpenAI(
             api_key=os.environ["GROQ_API_KEY"],
             base_url="https://api.groq.com/openai/v1",
         )
+        tracing_enabled = os.getenv("LANGSMITH_TRACING", "false").strip().lower() in {
+            "true",
+            "1",
+            "yes",
+            "on",
+        }
+        if tracing_enabled and not os.getenv("LANGSMITH_API_KEY"):
+            raise RuntimeError(
+                "LangSmith tracing is enabled, but LANGSMITH_API_KEY is missing. "
+                "Add your API key to .env.local or set LANGSMITH_TRACING=false."
+            )
+        self.client = wrap_openai(client) if tracing_enabled else client
 
     def load_model(self):
         return self.client

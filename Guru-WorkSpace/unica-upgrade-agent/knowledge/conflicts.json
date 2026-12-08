@@ -1,0 +1,219 @@
+{
+  "_note": "Documentation conflict register. The agent reports DOC CONFLICT and never picks a side. 'applies' is evaluated by the planner.",
+  "conflicts": [
+    {
+      "id": "DOC-JOURNEY",
+      "applies_if_product": "Journey",
+      "summary": "Three 26.1.0 pages disagree on existing Journey installs. (a) Fast Upgrade index: Fast Upgrade only from 12.1.7, 12.1.8 or 12.1.9; earlier versions need a utility from support. (b) Before you begin: no Fast Upgrade; in-place via 12.1.10/12.1.11, or clean install. (c) Upgrade Paths: on-prem to on-prem cannot Fast Upgrade Journey; cloud-native can (helm charts). (d) Journey 26.1.0 Upgrade Guide: in-place 12.1.x/25.1.x -> 26.1.0 with DB-specific minimum base (Oracle 12.1, SQL Server/MariaDB 12.1.0.3, DB2 12.1.4, PostgreSQL 12.1.8); no mention of 12.1.10/12.1.11 hops.",
+      "action": "Get a written answer from Unica support / product for this customer's Journey version before planning.",
+      "status": "OPEN",
+      "owner": "Product / Documentation",
+      "src": [
+        "FU",
+        "WEB-PATHS",
+        "JRN"
+      ],
+      "p": [
+        42,
+        0,
+        3
+      ]
+    },
+    {
+      "id": "DOC-CAMPAIGN-120",
+      "summary": "Upgrade Paths allows Fast Upgrade from 12.0.x direct to 26.1.0, but the Campaign Fast Upgrade JVM option table has no 12.0.x entry.",
+      "action": "Confirm the FAST_UPGRADE_VERSION value for 12.0.x with support, or use Option 1 (via 12.1.0).",
+      "applies_if_source_any": [
+        [
+          "12.0",
+          "12.1"
+        ]
+      ],
+      "status": "OPEN",
+      "owner": "Product / Documentation",
+      "src": [
+        "FU",
+        "WEB-PATHS"
+      ],
+      "p": [
+        19,
+        0
+      ]
+    },
+    {
+      "id": "DOC-DECK-PATHS",
+      "applies_if_source_any": [
+        [
+          "10.1",
+          "10.2"
+        ],
+        [
+          "11.0",
+          "11.2"
+        ],
+        [
+          "12.0",
+          "13"
+        ]
+      ],
+      "summary": "Internal 26.1 enablement deck shows a simpler matrix than the public Upgrade Paths page: 10.1.x and 11.1.x Fast Upgrade only, 12.1.x in-place only, no 11.0.x or 12.0.x rows. The public page offers two options for 10.1.x to 12.1.x, including Fast Upgrade from 12.1.x and from 12.0.x.",
+      "action": "Treat the public page as the source of truth for customers. Ask product to align the deck, and confirm whether 11.0.x and 12.0.x are supported.",
+      "status": "OPEN",
+      "owner": "Product / Documentation",
+      "src": [
+        "DECK",
+        "WEB-PATHS"
+      ],
+      "p": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "DOC-DETECT",
+      "applies_if_product": "Detect",
+      "summary": "Internal deck says Detect 26.1 is fully cloud-native on Kubernetes, Helm only, no standalone install, MariaDB only, clean install supported. The same deck lists a new 'Detect On-premise' installer. UPDATE: the Detect 26.1.0 On-Prem Upgrade Guide (public) documents a Tomcat/MariaDB on-prem installer for 26.1.0 -> IF1. The deck's 'Kubernetes only' statement is contradicted. No path from pre-26.1 Detect is documented in any source.",
+      "action": "Confirm with product whether an on-prem Detect installer exists for 26.1 and what the migration path is for existing VM-based Detect customers.",
+      "status": "PARTLY_RESOLVED",
+      "owner": "Product / Documentation",
+      "src": [
+        "DECK",
+        "DET"
+      ],
+      "p": [
+        0,
+        3
+      ]
+    },
+    {
+      "id": "DOC-CMP-HOPCHAIN",
+      "applies_if_product": "Campaign",
+      "status": "RESOLVED",
+      "owner": "Product / Documentation",
+      "src": [
+        "CMP",
+        "WEB-PATHS"
+      ],
+      "p": [
+        20,
+        0
+      ],
+      "summary": "The Campaign 26.1.0 Upgrade Guide opens with 'from 12.1.10 to 26.1.0' and its table sends every source through 12.1 -> 12.1.10 -> 25.1.0 -> 25.1.0.1 -> 25.1.1 -> 26.1.0. The public Upgrade Paths page allows 12.1.x in-place direct to 26.1.0. Rows for 11.1 and 12.0 stop at 12.1.5/12.1.6; the 12.1.x row says 'from 10.0.x'; the 26.1.x row says 'upgrade to 25.1.0'.",
+      "action": "Resolved by product. Documentation to correct the Campaign guide table (p20-23). Agent plans one hop per the public Upgrade Paths page.",
+      "resolution": {
+        "answer": "Campaign 12.1.x upgrades in-place in one hop straight to 26.1.0. The hop chain in the Campaign 26.1.0 Upgrade Guide table is stale and needs a documentation fix.",
+        "by": "Karunesh (Product), HCL Software",
+        "date": "2026-10-05"
+      }
+    },
+    {
+      "id": "DOC-PLT-MINVERSION",
+      "applies_if_product": "Platform",
+      "applies_if_source_any": [
+        [
+          "10.1",
+          "11.1"
+        ]
+      ],
+      "status": "OPEN",
+      "owner": "Documentation",
+      "src": "PLT",
+      "p": 20,
+      "summary": "Platform guide: chapter title 'Upgrading from 10.1 and higher with automatic migration'; body says 'upgrading from 11.1 and higher is an in-place upgrade' and sources before 10.1 go 10.1 -> 11.0.1 -> 11.1; roadmap says pre-11.1 go to 11.1 'and then 12.1'. Manual-migration chapters exist from 10.1.0.",
+      "action": "Confirm the minimum in-place source for Platform (10.1 or 11.1)."
+    },
+    {
+      "id": "DOC-PLT-ORACLE-SCRIPT",
+      "applies_if_product": "Platform",
+      "applies_if_db_not": "oracle",
+      "status": "OPEN",
+      "owner": "Documentation",
+      "src": "PLT",
+      "p": 65,
+      "summary": "Manual upgrade chain lists ManagerSchema_2511_Oracle_upg.sql (Oracle-only name) with no equivalent shown for other databases.",
+      "action": "Confirm the 25.1.0.1 -> 25.1.1 script for SQL Server, DB2, MariaDB, PostgreSQL."
+    },
+    {
+      "id": "DOC-INT-INPLACE-BASE",
+      "applies_if_product": "Interact",
+      "status": "OPEN",
+      "owner": "Documentation",
+      "src": "INT",
+      "p": 24,
+      "summary": "Interact chapter 2 allows in-place from 12.1.x and 25.1.x; chapter 3 says 'You can complete in-place upgrades for Unica Interact version 25.1.1'. Chapter 2 'Option 1 - In-place' for sources below 12.1 starts with a Fast Upgrade.",
+      "action": "Doc fix; agent follows chapter 2 (matches the public page)."
+    },
+    {
+      "id": "DOC-ORACLE-J2EE13",
+      "applies_if_product_any": [
+        "COM",
+        "SegmentCentral"
+      ],
+      "applies_if_db": "oracle",
+      "status": "OPEN",
+      "owner": "Product",
+      "src": [
+        "COM",
+        "SEG"
+      ],
+      "p": [
+        21,
+        26
+      ],
+      "summary": "COM guide requires -Doracle.jdbc.J2EE13Compliant=true for Oracle and allows sharing a JVM with Platform and Campaign. Segment Central guide says do NOT use that flag when any audience ID is NUMBER with decimals, and to deploy in a separate JVM from products that use it.",
+      "action": "If COM and Segment Central share a JVM on Oracle, product must say which setting wins. The agent recommends separate JVMs until answered."
+    },
+    {
+      "id": "DOC-RATE-LIMIT",
+      "applies_if_product": "SegmentCentral",
+      "status": "OPEN",
+      "owner": "Documentation",
+      "src": [
+        "SEG",
+        "INT"
+      ],
+      "p": [
+        23,
+        51
+      ],
+      "summary": "Segment Central rate-limiting default is 500 requests/minute in its own guide and 50 in the Interact and Plan JVM tables.",
+      "action": "Confirm the shipped default."
+    },
+    {
+      "id": "DOC-TOMCAT-PATCH",
+      "status": "RESOLVED",
+      "owner": "Documentation",
+      "src": [
+        "RTP",
+        "DET",
+        "JRN"
+      ],
+      "p": [
+        4,
+        4,
+        64
+      ],
+      "summary": "Tomcat 10.1.55 is for 26.1.0 and 10.1.57 for 26.1.0.0.IF1 (RTP and Detect guides). The 10.1.54 path in the Journey guide is stale.",
+      "action": "Resolved in favour of 10.1.55 (GA) / 10.1.57 (IF1)."
+    },
+    {
+      "id": "DOC-PYTHON",
+      "applies_if_product_any": [
+        "MaxAI",
+        "MaxAICDM"
+      ],
+      "status": "OPEN",
+      "owner": "Product",
+      "src": [
+        "MAX",
+        "CDM"
+      ],
+      "p": [
+        4,
+        5
+      ],
+      "summary": "MaxAI requires Python 3.12.0; MaxAI CDM requires Python 3.10.",
+      "action": "Confirm whether both can co-exist on one host; plan separate hosts or venvs until answered."
+    }
+  ]
+}

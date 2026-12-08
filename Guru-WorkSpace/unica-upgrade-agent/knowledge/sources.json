@@ -1,0 +1,95 @@
+{
+  "_note": "Guide catalogue. 'visibility' PUBLIC = HCL product documentation; INTERNAL = internal deck. Reports cite 'id p<page>'.",
+  "sources": {
+    "FU": {
+      "title": "HCL Unica V26.1.0 Fast Upgrade Guide",
+      "file": "HCLUnica26.1.0FastUpgradeGuide_en_us.pdf",
+      "visibility": "PUBLIC"
+    },
+    "PLT": {
+      "title": "Unica Platform 26.1.0 Upgrade Guide",
+      "file": "UnicaPlatform26_1_0UpgradeGuide_en_us.pdf",
+      "visibility": "PUBLIC"
+    },
+    "CMP": {
+      "title": "Unica Campaign V26.1.0 Upgrade Guide",
+      "file": "UnicaCampaign26_1_0UpgradeGuide_en_us.pdf",
+      "visibility": "PUBLIC"
+    },
+    "INT": {
+      "title": "Unica Interact V26.1.0/IF1 Upgrade Guide",
+      "file": "UnicaInteract26_1_0UpgradeGuide_en_us.pdf",
+      "visibility": "PUBLIC"
+    },
+    "PLN": {
+      "title": "Unica Plan V26.1.0/IF1 Upgrade Guide",
+      "file": "UnicaPlan26_1_0UpgradeGuide_en_us.pdf",
+      "visibility": "PUBLIC"
+    },
+    "JRN": {
+      "title": "Unica Journey V26.1.0 Upgrade Guide",
+      "file": "UnicaJourney26_1_0UpgradeGuide_en_us.pdf",
+      "visibility": "PUBLIC"
+    },
+    "COM": {
+      "title": "Unica Centralized Offer Management 26.1.0 Upgrade Guide",
+      "file": "UnicaCOM26_1_0UpgradeGuide_en_us.pdf",
+      "visibility": "PUBLIC"
+    },
+    "SEG": {
+      "title": "Unica Segment Central 26.1.0/IF1 Upgrade Guide",
+      "file": "UnicaSegmentCentral26_1_0UpgradeGuide_en_us.pdf",
+      "visibility": "PUBLIC"
+    },
+    "AUD": {
+      "title": "Unica Audience Central 26.1.0 Upgrade Guide",
+      "file": "UnicaAudienceCentral26_1_0UpgradeGuide_en_us.pdf",
+      "visibility": "PUBLIC"
+    },
+    "DET": {
+      "title": "HCL Detect v26.1.0/26.1.0.IF1 On-Prem Upgrade Guide",
+      "file": "HCLDetect26_1_0UpgradeGuide_en_us.pdf",
+      "visibility": "PUBLIC"
+    },
+    "CDP": {
+      "title": "HCL CDP v26.1.0/IF1 Upgrade Guide",
+      "file": "HCLCDP26_1_0UpgradeGuide_en_us.pdf",
+      "visibility": "PUBLIC"
+    },
+    "RTP": {
+      "title": "HCL Real Time Personalization V26.1.0/IF1 Deployment Guide",
+      "file": "HCLRTP26_1_0DeploymentGuide_en_us.pdf",
+      "visibility": "PUBLIC"
+    },
+    "MAX": {
+      "title": "HCL MaxAI V26.1.0 Installation Guide",
+      "file": "HCLMaxAI26_1_0InstallationGuide_en_us.pdf",
+      "visibility": "PUBLIC"
+    },
+    "CDM": {
+      "title": "HCL MaxAI CDM Installation Guide",
+      "file": "HCLMaxAICDM26_1_0InstallationGuide_en_us.pdf",
+      "visibility": "PUBLIC"
+    },
+    "SUP": {
+      "title": "Superset Reports Installation and Configuration Guide",
+      "file": "SupersetInstallationConfigurationGuide_en_us.pdf",
+      "visibility": "PUBLIC"
+    },
+    "WEB-PATHS": {
+      "title": "Unica 26.1.0 Upgrade Paths (web)",
+      "file": "https://help.hcl-software.com/unica/CommonGuides/en/26.1.0/Installation/unica_upgrade_paths.html",
+      "visibility": "PUBLIC"
+    },
+    "WEB-MATRIX": {
+      "title": "Unica 26.1.0 Recommended Software Environments (web)",
+      "file": "help.hcl-software.com",
+      "visibility": "PUBLIC"
+    },
+    "DECK": {
+      "title": "Unica+ 26.1 Enablement Session, SuiteWide & Cloudnative (May 2026)",
+      "file": "internal deck",
+      "visibility": "INTERNAL"
+    }
+  }
+}

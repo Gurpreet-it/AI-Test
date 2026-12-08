@@ -1,7 +1,7 @@
 """
 RAG Explorer — FastAPI Backend
 Handles PDF ingestion, chunking, Nomic embeddings (via Ollama),
-ChromaDB storage, and Groq LLM query generation.
+ChromaDB storage, and local Ollama answer generation.
 """
 
 import os
@@ -12,9 +12,9 @@ from typing import Optional
 import requests
 import chromadb
 import pypdf
+from chromadb.config import Settings
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from groq import Groq
 from pydantic import BaseModel
 
 # ── Configuration ────────────────────────────────────────────────────────────
@@ -26,9 +26,7 @@ CHUNK_SIZE     = 600          # characters per chunk
 CHUNK_OVERLAP  = 100          # overlap between chunks
 OLLAMA_URL     = os.getenv("OLLAMA_URL", "http://localhost:11434")
 NOMIC_MODEL    = "nomic-embed-text"
-# Groq model — user requested "OpenGPT 120B"; closest Groq model is llama-3.3-70b-versatile.
-# Set GROQ_MODEL env var to override.
-GROQ_MODEL     = os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile")
+OLLAMA_CHAT_MODEL = os.getenv("OLLAMA_CHAT_MODEL", "qwen3:14b")
 
 # ── App & Clients ─────────────────────────────────────────────────────────────
 
@@ -42,8 +40,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-chroma_client = chromadb.PersistentClient(path=CHROMA_PATH)
-groq_client   = Groq(api_key=os.getenv("GROQ_API_KEY", ""))
+chroma_client = chromadb.PersistentClient(path=CHROMA_PATH, settings=Settings(anonymized_telemetry=False))
 
 
 # ── Helpers ───────────────────────────────────────────────────────────────────
@@ -126,7 +123,7 @@ def root():
 
 @app.get("/status")
 def status():
-    """Return connectivity status for Ollama, ChromaDB, and Groq."""
+    """Return connectivity status for Ollama models and ChromaDB."""
     # ChromaDB
     try:
         col     = get_collection()
@@ -136,25 +133,33 @@ def status():
         db_ok   = False
         db_docs = 0
 
-    # Ollama + Nomic model
+    # Ollama + local models
     try:
         r          = requests.get(f"{OLLAMA_URL}/api/tags", timeout=5)
         ollama_ok  = r.status_code == 200
         model_list = [m["name"] for m in r.json().get("models", [])]
         nomic_ok   = any(NOMIC_MODEL in m for m in model_list)
+        chat_ok    = any(m == OLLAMA_CHAT_MODEL or m == f"{OLLAMA_CHAT_MODEL}:latest" for m in model_list)
     except Exception:
         ollama_ok = False
         nomic_ok  = False
-
-    # Groq
-    groq_ok = bool(os.getenv("GROQ_API_KEY"))
+        chat_ok   = False
 
     return {
         "chromadb": {"ok": db_ok, "chunks": db_docs},
-        "ollama":   {"ok": ollama_ok, "nomic_available": nomic_ok},
-        "groq":     {"ok": groq_ok, "model": GROQ_MODEL},
-        "ready":    db_ok and ollama_ok and nomic_ok and groq_ok,
+        "ollama":   {"ok": ollama_ok, "nomic_available": nomic_ok, "chat_available": chat_ok, "chat_model": OLLAMA_CHAT_MODEL},
+        "ready":    db_ok and ollama_ok and nomic_ok and chat_ok,
     }
+
+
+@app.post("/reset")
+def clear_collection():
+    """Clear all indexed vectors while keeping source PDFs available to ingest again."""
+    collection = get_collection()
+    deleted_chunks = collection.count()
+    chroma_client.delete_collection(COLLECTION)
+    get_collection()
+    return {"status": "success", "deleted_chunks": deleted_chunks}
 
 
 @app.get("/data/files")
@@ -217,19 +222,25 @@ def ingest(filename: str):
 
 
 @app.get("/chunks")
-def get_chunks(limit: int = 100, offset: int = 0):
-    """Return stored chunks from ChromaDB (paginated)."""
+def get_chunks(limit: int = 100, offset: int = 0, include_embeddings: bool = False):
+    """Return stored chunks, optionally including numeric embedding vectors."""
     try:
         col  = get_collection()
-        data = col.get(limit=limit, offset=offset)
+        data = col.get(
+            limit=limit,
+            offset=offset,
+            include=["documents", "metadatas", "embeddings"]
+            if include_embeddings else ["documents", "metadatas"],
+        )
     except Exception as e:
-        return {"chunks": [], "total": 0}
+        raise HTTPException(status_code=500, detail="Failed to read ChromaDB chunks") from e
 
     chunks = [
         {
             "id":       data["ids"][i],
             "text":     data["documents"][i],
             "metadata": data["metadatas"][i] if data["metadatas"] else {},
+            **({"embedding": data["embeddings"][i].tolist()} if include_embeddings else {}),
         }
         for i in range(len(data["ids"]))
     ]
@@ -245,7 +256,7 @@ class QueryRequest(BaseModel):
 def query(req: QueryRequest):
     """
     RAG query pipeline:
-      1. Embed query  →  2. Similarity search (ChromaDB)  →  3. Build context  →  4. Groq LLM
+    1. Embed query  →  2. Similarity search (ChromaDB)  →  3. Build context  →  4. Ollama LLM
     """
     if not req.question.strip():
         raise HTTPException(400, "Question cannot be empty")
@@ -280,7 +291,7 @@ def query(req: QueryRequest):
     context_parts = [f"[{c['id']}]\n{c['text']}" for c in retrieved]
     context = "\n\n---\n\n".join(context_parts)
 
-    # Step 4: Groq LLM generation
+    # Step 4: Local Ollama generation
     system_msg = (
         "You are a precise assistant. Answer the user's question using ONLY the provided context. "
         "If the answer cannot be found in the context, say so clearly. "
@@ -288,22 +299,30 @@ def query(req: QueryRequest):
     )
     user_msg = f"Context:\n{context}\n\nQuestion: {req.question}"
 
-    completion = groq_client.chat.completions.create(
-        model=GROQ_MODEL,
-        messages=[
-            {"role": "system", "content": system_msg},
-            {"role": "user",   "content": user_msg},
-        ],
-        temperature=0.1,
-        max_tokens=1024,
-    )
-
-    answer = completion.choices[0].message.content
+    try:
+        response = requests.post(
+            f"{OLLAMA_URL}/api/chat",
+            json={
+                "model": OLLAMA_CHAT_MODEL,
+                "messages": [
+                    {"role": "system", "content": system_msg},
+                    {"role": "user", "content": user_msg},
+                ],
+                "stream": False,
+                "think": False,
+                "options": {"temperature": 0.1, "num_predict": 1024},
+            },
+            timeout=180,
+        )
+        response.raise_for_status()
+        answer = response.json()["message"]["content"]
+    except (requests.RequestException, KeyError, ValueError) as error:
+        raise HTTPException(502, f"Ollama chat failed: {error}") from error
 
     return {
         "question":        req.question,
         "retrieved_chunks": retrieved,
         "answer":          answer,
-        "model":           GROQ_MODEL,
+        "model":           OLLAMA_CHAT_MODEL,
         "chunks_used":     len(retrieved),
     }

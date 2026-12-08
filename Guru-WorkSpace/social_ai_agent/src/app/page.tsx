@@ -7,9 +7,11 @@ import { ContentTable } from "@/components/ContentTable";
 import { PreviewDrawer } from "@/components/PreviewDrawer";
 import { ContentBrand, ContentRow, PipelineResult, PipelineStep } from "@/lib/types";
 
-const BRANDS: Record<ContentBrand, { label: string; color: string; title: string; blurb: string; example: string }> = {
+const BRANDS: Record<ContentBrand, { label: string; color: string; title: string; blurb: string; example: string; autoHint: string }> = {
   tech: {
     label: "AI & Tech",
+    autoHint:
+      "Searches the web (Hacker News, DEV) for a fresh AI & QA topic. Review it before writing the post and carousel. Falls back to a built-in topic list if offline.",
     example: "e.g. Agent vs Skill vs Prompt — what's the difference?",
     color: "#4f46e5",
     title: "AI & Tech content studio",
@@ -17,6 +19,8 @@ const BRANDS: Record<ContentBrand, { label: string; color: string; title: string
   },
   "hcl-unica": {
     label: "HCL Unica",
+    autoHint:
+      "Picks a fresh topic from the curated Unica / Unica+ module list for your review before writing. Once every module is covered, it falls back to recent HCL Unica news from the web.",
     example: "e.g. How Unica+ Journey orchestrates email and SMS",
     color: "#ea580c",
     title: "HCL Unica content studio",
@@ -53,6 +57,7 @@ export default function Dashboard() {
   const [elapsed, setElapsed] = useState(0);
   const [previewId, setPreviewId] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<Confirm | null>(null);
+  const [approval, setApproval] = useState<{ brand: ContentBrand; id: string; topic: string } | null>(null);
   const [toast, setToast] = useState("");
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -90,19 +95,21 @@ export default function Dashboard() {
 
   const run = async (brand: ContentBrand, step: PipelineStep, id?: string) => {
     if (busy) return;
+    const requestStep = step === "full" && !id ? "topic" : step;
     // Only the topic-creating steps use the "My topic" text; regenerate/content/images never do.
     const ti = topicInput[brand];
     const customTopic =
-      !id && (step === "full" || step === "topic") && ti.mode === "custom" ? ti.text.trim() : undefined;
+      !id && (requestStep === "topic") && ti.mode === "custom" ? ti.text.trim() : undefined;
     if (ti.mode === "custom" && !id && (step === "full" || step === "topic") && !customTopic) return;
 
-    setBusy({ brand, step, since: Date.now() });
-    log(brand, customTopic ? `▶ ${STEP_LABEL[step]} — “${customTopic}”…` : `▶ ${STEP_LABEL[step]}…`);
+    setBusy({ brand, step: requestStep, since: Date.now() });
+    const label = step === "full" && id ? "Writing approved post, carousel and image prompt" : STEP_LABEL[requestStep];
+    log(brand, customTopic ? `▶ ${label} — “${customTopic}”…` : `▶ ${label}…`);
     try {
       const res = await fetch("/api/pipeline", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ brand, step, id, topic: customTopic }),
+        body: JSON.stringify({ brand, step: requestStep, id, topic: customTopic }),
       });
       const json = await res.json();
       if (!json.ok) throw new Error(json.error || "Request failed");
@@ -118,7 +125,10 @@ export default function Dashboard() {
         if (!part.success) failed = true;
         log(brand, `${part.success ? "✓" : "✗"} ${name}: ${part.message}`, part.success ? "success" : "error");
       }
-      say(failed ? "Finished with errors — see the activity log" : "Done ✓");
+      if (step === "full" && !id && r.topic.success && r.topic.data?.id && r.topic.data.topic) {
+        setApproval({ brand, id: r.topic.data.id, topic: r.topic.data.topic });
+      }
+      say(failed ? "Finished with errors — see the activity log" : step === "full" && !id ? "Topic ready for approval" : "Done ✓");
       if (!failed && customTopic) setTopicState(brand, { text: "" }); // ready for the next topic
     } catch (e) {
       log(brand, `✗ ${e instanceof Error ? e.message : String(e)}`, "error");
@@ -136,8 +146,22 @@ export default function Dashboard() {
       body: JSON.stringify({ id: row.id }),
     });
     if (previewId === row.id) setPreviewId(null);
+    if (approval?.id === row.id) setApproval(null);
     log(row.brand, `🗑️ Deleted: ${row.topic}`);
     say("Item deleted");
+    refresh();
+  };
+
+  const pruneOld = async (brand: ContentBrand) => {
+    const res = await fetch("/api/content", {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ brand, olderThanDays: 30 }),
+    });
+    const json = await res.json();
+    setPreviewId(null);
+    log(brand, `🧹 Removed ${json.removed ?? 0} item(s) older than 30 days`);
+    say(json.removed ? `Removed ${json.removed} old item(s)` : "Nothing older than 30 days");
     refresh();
   };
 
@@ -149,6 +173,7 @@ export default function Dashboard() {
     });
     const json = await res.json();
     setPreviewId(null);
+    if (approval?.brand === brand) setApproval(null);
     log(brand, `🗑️ Cleared ${json.removed ?? 0} item(s)`);
     say(`Cleared ${json.removed ?? 0} item(s)`);
     refresh();
@@ -203,8 +228,17 @@ export default function Dashboard() {
               mode={topicInput[tab].mode}
               topicText={topicInput[tab].text}
               placeholder={meta.example}
+              autoHint={meta.autoHint}
               onModeChange={(m) => setTopicState(tab, { mode: m })}
               onTopicChange={(t) => setTopicState(tab, { text: t })}
+              onPruneOld={() =>
+                setConfirm({
+                  title: `Clear ${meta.label} items older than 30 days?`,
+                  body: "This permanently removes every item in this track whose date is more than 30 days ago.",
+                  action: "Clear old",
+                  run: () => pruneOld(tab),
+                })
+              }
               canClear={current.length > 0}
               onRun={(step) => run(tab, step)}
               onClear={() =>
@@ -225,7 +259,7 @@ export default function Dashboard() {
               <div className="spinner" />
               <span>
                 {busyHere ? STEP_LABEL[busy.step] : `${BRANDS[busy.brand].label}: ${STEP_LABEL[busy.step]}`}… {elapsed}s
-                <span style={{ fontWeight: 400 }}> — local qwen3:14b, can take 1–2 minutes</span>
+                <span style={{ fontWeight: 400 }}> — local qwen3:14b with longer, detailed output: allow 2–4 minutes</span>
               </span>
             </div>
           )}
@@ -284,6 +318,12 @@ export default function Dashboard() {
             row={preview}
             busy={!!busy}
             onClose={() => setPreviewId(null)}
+            onApprove={preview.status === "Pending" && !preview.linkedinPost
+              ? () => {
+                  setPreviewId(null);
+                  run(preview.brand, "full", preview.id);
+                }
+              : undefined}
             onRegenerate={(step) => run(preview.brand, step, preview.id)}
             onDelete={() =>
               setConfirm({
@@ -295,6 +335,30 @@ export default function Dashboard() {
             }
           />
         </div>
+      )}
+
+      {approval && (
+        <>
+          <div className="overlay" style={{ zIndex: 60 }} onClick={() => setApproval(null)} />
+          <div className="modal" role="dialog" aria-modal="true" aria-label="Approve generated topic">
+            <h4>Topic ready — go ahead?</h4>
+            <p>{approval.topic}</p>
+            <div className="row">
+              <button className="btn" onClick={() => setApproval(null)}>Not yet</button>
+              <button
+                className="btn primary"
+                disabled={!!busy}
+                onClick={() => {
+                  const { brand, id } = approval;
+                  setApproval(null);
+                  run(brand, "full", id);
+                }}
+              >
+                Go ahead — create full content
+              </button>
+            </div>
+          </div>
+        </>
       )}
 
       {confirm && (

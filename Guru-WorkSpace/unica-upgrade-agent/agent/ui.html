@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Unica Upgrade Agent</title>
+<style>
+:root{--brand:#17707F;--brand2:#2EC0CB;--navy:#000032;--ink:#14142B;--mut:#6B7280;--line:#E3E8EE;--bg:#F4F7F9;--card:#FFF;
+  --ok:#1B8A4B;--okbg:#E3F6EA;--warn:#B26A00;--warnbg:#FFF4E0;--bad:#B00020;--badbg:#FDE7EA;--info:#0F5FDC;--infobg:#E6F1FB}
+*{box-sizing:border-box}html,body{height:100%}
+body{margin:0;font:14px/1.5 Arial,Helvetica,sans-serif;color:var(--ink);background:var(--bg)}
+button{font:inherit}
+.top{background:var(--navy);color:#fff;display:flex;align-items:center;gap:18px;padding:0 20px;height:54px}
+.top .logo{font-weight:700;font-size:16px;letter-spacing:.2px}.top .logo span{color:var(--brand2)}
+.top .ctx{color:#C9D6E3;font-size:13px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top .who{font-size:12px;color:#8AC6F8}.ro{background:var(--warn);color:#fff;border-radius:4px;padding:2px 8px;font-size:12px;font-weight:700}
+.layout{display:grid;grid-template-columns:230px 1fr 440px;height:calc(100% - 54px)}
+nav{background:#fff;border-right:1px solid var(--line);padding:14px;overflow:auto}
+nav h4{margin:14px 0 6px;font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.6px}
+.pill{display:flex;justify-content:space-between;align-items:center;padding:7px 10px;border-radius:6px;cursor:pointer;margin:2px 0;font-size:13px}
+.pill:hover,.pill.on{background:#EEF4F6}.pill .n{color:var(--mut);font-size:12px}
+.bar{height:5px;background:var(--line);border-radius:3px;margin-top:4px;overflow:hidden}.bar i{display:block;height:100%;background:var(--brand)}
+main{overflow:auto;padding:16px 18px}aside{background:#fff;border-left:1px solid var(--line);overflow:auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:14px}
+h2{margin:0 0 10px;font-size:15px;color:var(--navy)}h3{margin:14px 0 6px;font-size:13px;color:var(--brand)}
+.stats{display:flex;gap:10px;flex-wrap:wrap}.stat{flex:1;min-width:110px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.stat b{display:block;font-size:22px;color:var(--brand)}.stat span{font-size:12px;color:var(--mut)}
+.tools{display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap}
+input,select,textarea{font:inherit;padding:7px 9px;border:1px solid #CBD5DF;border-radius:6px;background:#fff}input[type=search]{flex:1;min-width:200px}
+table{width:100%;border-collapse:collapse}th{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.5px;text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
+td{padding:8px;border-bottom:1px solid #F0F3F6;vertical-align:top}tr.row{cursor:pointer}tr.row:hover{background:#F7FAFB}tr.row.sel{background:#EEF6F7}
+tr.ready td:first-child{box-shadow:inset 3px 0 0 var(--ok)}.id{font:12px/1.3 "Courier New",monospace;color:var(--mut)}.src{font-size:12px;color:var(--mut)}
+.st{display:inline-block;padding:2px 8px;border-radius:10px;font-size:12px;font-weight:600;background:#EEF1F4;color:#334}
+.st.done{background:var(--okbg);color:var(--ok)}.st.skipped{color:var(--mut)}.st.blocked,.st.failed,.st.interrupted{background:var(--badbg);color:var(--bad)}
+.st.approved{background:var(--infobg);color:var(--info)}.st.running{background:var(--warnbg);color:var(--warn)}
+.kind{font-size:11px;color:var(--mut);letter-spacing:.3px}.chip{display:inline-block;padding:1px 8px;border:1px solid #CBD5DF;border-radius:10px;font-size:12px;margin:2px 2px 2px 0;background:#fff}
+.chip.bad{border-color:var(--bad);color:var(--bad)}.chip.ok{border-color:var(--ok);color:var(--ok)}
+.btn{background:var(--brand);color:#fff;border:0;border-radius:6px;padding:8px 12px;margin:3px 4px 3px 0;cursor:pointer}.btn.sec{background:#fff;color:var(--brand);border:1px solid var(--brand)}
+.btn.danger{background:var(--bad)}.btn:disabled{opacity:.45;cursor:default}
+pre{background:#F4F6F8;border:1px solid var(--line);border-radius:6px;padding:10px;font-size:12px;overflow:auto;max-height:280px;white-space:pre-wrap}
+.msg{margin-top:8px;font-size:13px;min-height:18px}.msg.err{color:var(--bad)}.msg.ok{color:var(--ok)}
+.warnbox{background:var(--warnbg);border:1px solid #F3D9A4;color:#7A4B00;border-radius:8px;padding:8px 10px;margin:8px 0;font-size:13px}
+details summary{cursor:pointer;color:var(--brand);font-size:13px}label.lbl{display:block;font-size:12px;color:var(--mut);margin-top:8px}
+textarea{width:100%;min-height:60px;resize:vertical}input.wide{width:100%}
+.modal{position:fixed;inset:0;background:rgba(0,0,50,.45);display:none;align-items:center;justify-content:center;z-index:9}.modal.on{display:flex}
+.modal .box{background:#fff;border-radius:10px;padding:18px 20px;width:460px;box-shadow:0 10px 40px rgba(0,0,0,.25)}
+.job{border-left:4px solid var(--warn);background:var(--warnbg);border-radius:6px;padding:8px 10px;margin-bottom:10px;font-size:13px}.job.done{border-color:var(--ok);background:var(--okbg)}.job.failed{border-color:var(--bad);background:var(--badbg)}
+.empty{color:var(--mut);font-size:13px;padding:14px 0}
+@media(max-width:1100px){.layout{grid-template-columns:1fr}nav,aside{border:0;border-top:1px solid var(--line)}}
+</style></head>
+<body>
+<div class="top"><div class="logo">Unica <span>Upgrade Agent</span></div><div class="ctx" id="ctx"></div><div class="who" id="who"></div><span id="ro" class="ro" style="display:none">READ-ONLY</span></div>
+<div class="layout">
+<nav>
+  <h4>View</h4>
+  <div class="pill on" data-f="all" onclick="setFilter('all')"><span>All steps</span><span class="n" id="n-all"></span></div>
+  <div class="pill" data-f="ready" onclick="setFilter('ready')"><span>Ready now</span><span class="n" id="n-ready"></span></div>
+  <div class="pill" data-f="blocked" onclick="setFilter('blocked')"><span>Blocked</span><span class="n" id="n-blocked"></span></div>
+  <div class="pill" data-f="attention" onclick="setFilter('attention')"><span>Failed / interrupted</span><span class="n" id="n-attention"></span></div>
+  <div class="pill" data-f="done" onclick="setFilter('done')"><span>Done</span><span class="n" id="n-done"></span></div>
+  <h4>Products</h4><div id="prods"></div>
+  <h4>Record</h4>
+  <div class="pill" onclick="showAudit()"><span>Audit log</span></div>
+  <div class="pill" onclick="showReports()"><span>Reports</span></div>
+  <div class="pill" onclick="showPolicy()"><span>Policy</span></div>
+</nav>
+<main>
+  <div id="autobar" class="card" style="display:flex;align-items:center;gap:12px"><div style="flex:1"><b>Run everything that needs no person</b><div class="src">Checks, post-verification and already-approved steps run in order; the agent stops at the first gate, decision, approval or console-mode installer and lists it here.</div></div><input id="autoby" placeholder="Your name" style="width:180px"><button class="btn" onclick="runAuto()">Auto</button></div>
+  <div id="jobbox"></div>
+  <div class="stats" id="stats"></div>
+  <div id="warn"></div>
+  <div class="card" style="margin-top:14px">
+    <div class="tools"><input type="search" id="q" placeholder="Search steps, ids, sources…" oninput="render()"><select id="kind" onchange="render()"><option value="">All kinds</option><option>gate</option><option>decision</option><option>manual</option><option>execute</option><option>destructive</option><option>verify</option><option>conflict</option><option>info</option></select><span class="src" id="shown"></span></div>
+    <table><thead><tr><th style="width:36px">#</th><th style="width:110px">Product</th><th>Step</th><th style="width:110px">Status</th></tr></thead><tbody id="rows"></tbody></table>
+    <div class="empty" id="empty" style="display:none">No steps match.</div>
+  </div>
+  <div class="card" id="panel" style="display:none"><h2 id="ptitle"></h2><pre id="pbody"></pre></div>
+</main>
+<aside id="side"><div class="empty">Select a step to see its details and actions.</div></aside>
+</div>
+<div class="modal" id="modal"><div class="box"><h2 id="mtitle">Confirm</h2><p id="mtext"></p><div style="text-align:right"><button class="btn sec" onclick="closeModal()">Cancel</button><button class="btn danger" id="mok">Confirm</button></div></div></div>
+<script>
+const TOKEN="__TOKEN__", READONLY=__READONLY__;
+let S=null, sel=null, filter="all", prodFilter=null, pollT=null;
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+async function api(p,b){const r=await fetch('/api/'+p,{method:b?'POST':'GET',headers:{'Content-Type':'application/json','X-Agent-Token':TOKEN},body:b?JSON.stringify(b):undefined});const j=await r.json().catch(()=>({error:r.statusText}));if(!r.ok)throw new Error(j.error||r.statusText);return j;}
+async function load(){S=await api('session');
+ document.getElementById('ctx').textContent=`${S.inventory.customer_ref||''} ${S.inventory.environment||''} · ${S.inventory.source_version} → ${S.inventory.target_version} · ${S.inventory.products.join(', ')} · ${S.inventory.automation} · session ${S.session_id}`;
+ document.getElementById('who').textContent=`${S.os_user}@${S.host} · knowledge ${S.knowledge_version}`;
+ document.getElementById('ro').style.display=S.readonly?'inline':'none';
+ const c=S.counts;document.getElementById('stats').innerHTML=['done','pending','approved','blocked','failed','interrupted','skipped'].filter(k=>c[k]).map(k=>`<div class="stat"><b>${c[k]}</b><span class="st ${k}">${k}</span></div>`).join('')+`<div class="stat"><b>${S.ready.length}</b><span>ready now</span></div>`;
+ document.getElementById('warn').innerHTML=(S.warnings||[]).map(w=>`<div class="warnbox">${esc(w)}</div>`).join('');
+ const ready=new Set(S.ready);
+ const n={all:S.steps.length,ready:S.ready.length,blocked:S.steps.filter(s=>s.status==='blocked').length,attention:S.steps.filter(s=>['failed','interrupted'].includes(s.status)).length,done:S.steps.filter(s=>['done','skipped'].includes(s.status)).length};
+ for(const k in n)document.getElementById('n-'+k).textContent=n[k];
+ document.getElementById('prods').innerHTML=Object.entries(S.products).map(([p,v])=>`<div class="pill ${prodFilter===p?'on':''}" onclick="setProd('${esc(p)}')"><div style="flex:1"><div style="display:flex;justify-content:space-between"><span>${esc(p)}</span><span class="n">${v.done}/${v.total}</span></div><div class="bar"><i style="width:${Math.round(100*v.done/Math.max(1,v.total))}%;${v.failed?'background:var(--bad)':''}"></i></div></div></div>`).join('');
+ renderJob(S.job); render(); if(sel)showStep(sel,true);}
+function setFilter(f){filter=f;document.querySelectorAll('nav .pill[data-f]').forEach(p=>p.classList.toggle('on',p.dataset.f===f));render();}
+function setProd(p){prodFilter=prodFilter===p?null:p;load();}
+function render(){const q=document.getElementById('q').value.toLowerCase(),k=document.getElementById('kind').value,ready=new Set(S.ready);
+ const rows=S.steps.map((s,i)=>({s,i})).filter(({s})=>{
+  if(prodFilter&&s.product!==prodFilter)return false; if(k&&s.kind!==k)return false;
+  if(filter==='ready'&&!ready.has(s.id))return false; if(filter==='blocked'&&s.status!=='blocked')return false;
+  if(filter==='attention'&&!['failed','interrupted'].includes(s.status))return false; if(filter==='done'&&!['done','skipped'].includes(s.status))return false;
+  return !q||(s.id+s.text+s.source+s.product).toLowerCase().includes(q);});
+ document.getElementById('rows').innerHTML=rows.map(({s,i})=>`<tr class="row ${ready.has(s.id)?'ready':''} ${sel===s.id?'sel':''}" onclick="showStep('${s.id}')"><td>${i+1}</td><td>${esc(s.product)}</td><td><div class="kind">${s.kind.toUpperCase()}${s.operation?` · ${s.mode} · ${s.operation.cls}`:''} · <span class="id">${esc(s.id)}</span></div>${esc(s.text.length>200?s.text.slice(0,200)+'…':s.text)}<div class="src">${esc(s.source)}</div></td><td><span class="st ${s.status}">${s.status}</span></td></tr>`).join('');
+ document.getElementById('empty').style.display=rows.length?'none':'block';document.getElementById('shown').textContent=`${rows.length} of ${S.steps.length}`;}
+async function showStep(id,quiet){sel=id;if(!quiet)render();const d=await api('step/'+id);const side=document.getElementById('side');
+ let h=`<h2>${esc(d.id)}</h2><div><span class="st ${d.status}">${d.status}</span> &nbsp;<b>${d.kind.toUpperCase()}</b> · ${esc(d.product)}${d.hop?` · ${d.hop}`:''}</div><p>${esc(d.text)}</p><div class="src">Source: ${esc(d.source)}</div>`;
+ if(d.needs.length)h+=`<h3>Needs</h3>${d.needs.map(n=>`<span class="chip ${d.unmet_needs.includes(n)?'bad':'ok'}" onclick="showStep('${n}')" style="cursor:pointer">${esc(n)}</span>`).join('')}`;
+ if(d.dependants.length)h+=`<h3>Unblocks</h3>${d.dependants.map(n=>`<span class="chip" onclick="showStep('${n}')" style="cursor:pointer">${esc(n)}</span>`).join('')}`;
+ if(d.operation){h+=`<h3>Operation</h3><div class="src"><code>${esc(d.operation.name)}</code> · class <b>${d.operation.cls}</b> · approvals needed <b>${d.approvals_needed}</b>, recorded <b>${d.approvals.length}</b></div>${d.approvals.map(a=>`<span class="chip ok">${esc(a.by)} · ${esc(a.os_user)}@${esc(a.host)}</span>`).join('')}`;
+   if(d.dry_run)h+=`<details style="margin-top:6px"><summary>What the agent would do (dry-run)</summary><pre>${esc(JSON.stringify(d.dry_run,null,2))}</pre></details>`;}
+ if(d.notes.length)h+=`<details style="margin-top:6px"><summary>Notes (${d.notes.length})</summary><pre>${esc(d.notes.join('\n'))}</pre></details>`;
+ if(!READONLY){
+  h+=`<h3>Act</h3><label class="lbl">Your name</label><input class="wide" id="by" value="${esc(localStorage.by||'')}" placeholder="Required on every action"><label class="lbl">Note / reason / choice (an auditor reads this)</label><textarea id="note"></textarea><div>`;
+  if(d.kind==='decision')h+=`<button class="btn" onclick="act('decide')">Decide (note is the choice)</button>`;
+  if(d.kind==='conflict'||(d.kind==='info'&&d.status==='blocked'))h+=`<button class="btn" onclick="act('ack')">Acknowledge with the answer</button>`;
+  if(d.operation){h+=`<button class="btn sec" onclick="act('run',true)">Dry-run</button><button class="btn sec" onclick="act('approve')">Approve</button>`;
+   if(d.operation.name==='tool:unica_installer'&&S.inventory.install_mode==='console')h+=`<button class="btn" onclick="confirmAct('run','Run the installer now? It will open in the terminal panel at the top of the page; you answer its prompts there.')">Run in terminal</button>`;
+   else h+=`<button class="btn" onclick="confirmAct('run','Run this step on the server now? It will execute: '+${JSON.stringify(esc(d.operation.name))})">Run</button>`;
+   if(S.policy.allow_preapproval)h+=`<button class="btn sec" onclick="preapprove('${esc(d.product)}')">Pre-approve all ${esc(d.product)} steps</button>`;}
+  if(d.kind!=='conflict'&&d.status!=='done')h+=`<button class="btn sec" onclick="act('done')">Record done</button>`;
+  if(!['gate','conflict'].includes(d.kind)&&!['done','skipped'].includes(d.status))h+=`<button class="btn sec" onclick="act('skip')">Skip with reason</button>`;
+  if(['interrupted','failed'].includes(d.status))h+=`<button class="btn danger" onclick="confirmAct('fail','Declare this step failed? If the product is past an install, a rollback plan will be proposed.')">Declare failed</button><button class="btn sec" onclick="confirmAct('reset','Reset this step to pending? Approvals are cleared. Only do this after verifying a rerun is safe.')">Reset</button>`;
+  h+=`</div><div class="msg" id="msg"></div>`;}
+ side.innerHTML=h;}
+function confirmAct(what,text){document.getElementById('mtitle').textContent=what==='run'?'Run step':what==='fail'?'Declare failed':'Reset step';document.getElementById('mtext').textContent=text;document.getElementById('mok').onclick=()=>{closeModal();act(what);};document.getElementById('modal').classList.add('on');}
+function closeModal(){document.getElementById('modal').classList.remove('on');}
+async function act(what,dry){const by=(document.getElementById('by')||{}).value?.trim()||'';localStorage.by=by;const note=(document.getElementById('note')||{}).value||'';const m=document.getElementById('msg');if(m){m.className='msg';m.textContent='Working…';}
+ try{const r=await api('action',{action:what,step:sel,by,note,dry_run:!!dry});if(m){m.className='msg ok';m.textContent=what==='run'?(dry?'Dry-run started; see the job box above.':'Started; progress and log appear above.'):'Recorded.';}if(what==='run')startPoll();await load();}
+ catch(e){if(m){m.className='msg err';m.textContent='Refused: '+e.message;}await load();}}
+function renderJob(j){const b=document.getElementById('jobbox');if(!j){b.innerHTML='';return;}
+ if(j.terminal&&j.state==='running'&&!document.getElementById('term')){b.innerHTML=`<div class="card"><h2>Installer terminal · ${esc(j.step)}</h2><pre id="term" style="max-height:360px;background:#111;color:#e6e6e6;min-height:160px"></pre><div style="display:flex;gap:8px"><input id="termin" class="wide" placeholder="Type the answer to the installer prompt and press Enter" onkeydown="if(event.key==='Enter')termSend()"><button class="btn" onclick="termSend()">Send</button></div><div class="src">Everything typed here goes to the installer's stdin; everything it prints is also saved to the step log.</div></div>`;termOff=0;if(!termT)termT=setInterval(pollTerm,700);return;}
+ if(j.terminal&&j.state==='running')return;
+ const secs=Math.round(((j.ended||Date.now()/1000)-j.started));
+ b.innerHTML=`<div class="job ${j.state}"><b>${j.state==='running'?'Running':j.state==='done'?'Completed':'Failed'}</b>: ${j.step==='__auto__'?'Auto':esc(j.step)}${j.dry_run?' (dry-run)':''} · by ${esc(j.by)} · ${secs}s${j.error?`<div style="color:var(--bad);margin-top:4px">${esc(j.error)}</div>`:''}${j.step==='__auto__'&&j.result?`<div style="margin-top:6px">Ran: ${(j.result.ran||[]).map(x=>`<span class="chip ok">${esc(x)}</span>`).join('')||'nothing'}<br>Waiting for you: ${(j.result.waiting||[]).map(w=>`<span class="chip bad" onclick="showStep('${esc(w.step)}')" style="cursor:pointer">${esc(w.step)}: ${esc(w.why)}</span>`).join('')}</div>`:(j.result&&j.state==='done'?`<details><summary>Result</summary><pre>${esc(JSON.stringify(j.result,null,2)).slice(0,4000)}</pre></details>`:'')}${j.log&&j.log.length?`<details ${j.state==='running'?'open':''}><summary>Log tail</summary><pre>${esc(j.log.join('\n'))}</pre></details>`:''}</div>`;}
+async function preapprove(prod){const by=(document.getElementById('by')||{}).value?.trim()||localStorage.by||'';const note=(document.getElementById('note')||{}).value||'';try{const r=await api('action',{action:'preapprove',product:prod,by,note});alert('Pre-approved: '+r.approved.join(', '));await load();}catch(e){alert('Refused: '+e.message);}}
+let termOff=0, termT=null;
+async function pollTerm(){try{const r=await api('term/'+termOff);if(r.text){const p=document.getElementById('term');p.textContent+=r.text;p.scrollTop=p.scrollHeight;}termOff=r.offset;if(r.done){clearInterval(termT);termT=null;document.getElementById('termin').disabled=true;}}catch(e){}}
+function termSend(){const i=document.getElementById('termin');api('action',{action:'term',step:'',by:localStorage.by||'operator',text:i.value+'\n'});i.value='';}
+async function runAuto(){const by=document.getElementById('autoby').value.trim()||localStorage.by||'';if(!by){alert('Enter your name');return;}localStorage.by=by;try{await api('action',{action:'auto',step:'__auto__',by});startPoll();}catch(e){alert('Refused: '+e.message);}}
+function startPoll(){if(pollT)clearInterval(pollT);pollT=setInterval(async()=>{const j=await api('job');renderJob(j.step?j:null);if(!j.step||j.state!=='running'){clearInterval(pollT);pollT=null;await load();}},2000);}
+async function showAudit(){const a=await api('audit'),r=await api('auditlog');document.getElementById('panel').style.display='block';document.getElementById('ptitle').textContent='Audit · '+(a.ok?'OK':'FAIL')+' · '+a.message;
+ document.getElementById('pbody').textContent=r.records.map(x=>`${x.ts}  ${x.event.padEnd(16)}  ${String(x.step).padEnd(28)}  ${String(x.by).padEnd(12)}  ${x.os_user}  ${x.note}`).join('\n');}
+async function showReports(){document.getElementById('panel').style.display='block';document.getElementById('ptitle').innerHTML='Reports · '+S.reports.map(r=>`<button class="btn sec" onclick="openReport('${esc(r)}')">${esc(r)}</button>`).join(' ');document.getElementById('pbody').textContent='Choose a report.';}
+async function openReport(n){const r=await api('report/'+n);document.getElementById('pbody').textContent=r.text;}
+function showPolicy(){document.getElementById('panel').style.display='block';document.getElementById('ptitle').textContent='Session policy (changes are audited; some need a note naming the security owner)';document.getElementById('pbody').textContent=JSON.stringify(S.policy,null,2);}
+if(READONLY)document.getElementById('autobar').style.display='none';
+load();setInterval(()=>{if(!pollT)load();},20000);
+</script></body></html>

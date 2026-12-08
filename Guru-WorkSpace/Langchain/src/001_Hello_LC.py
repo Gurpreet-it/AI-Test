@@ -7,7 +7,7 @@ load_dotenv()
 def main():
     # Use your locally running Qwen model
     llm = ChatOllama(
-        model="qwen-128k",
+        model="qwen3:14b",
         base_url="http://localhost:11434",
         temperature=0.1
     )

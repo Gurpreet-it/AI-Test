@@ -14,6 +14,7 @@ const COLUMNS = [
   { header: "IG Script", key: "igScript", width: 80 },
   { header: "Status", key: "status", width: 12 },
   { header: "Prompt File", key: "promptFile", width: 40 },
+  { header: "Research", key: "research", width: 80 },
 ];
 
 // Single in-process queue so concurrent API calls never interleave
@@ -84,6 +85,7 @@ async function load(): Promise<{ workbook: Workbook; sheet: Worksheet }> {
         igScript: ig,
         status: status || "Pending",
         promptFile: "",
+        research: "",
       });
     }
     await workbook.xlsx.writeFile(EXCEL_PATH);
@@ -105,6 +107,7 @@ function toRow(row: import("exceljs").Row): ContentRow {
     igScript: t(6),
     status: (t(7) as ContentStatus) || "Pending",
     promptFile: t(8),
+    research: t(9),
   };
 }
 
@@ -150,6 +153,7 @@ export class ExcelManager {
         if (updates.igScript !== undefined) row.getCell(6).value = updates.igScript;
         if (updates.status !== undefined) row.getCell(7).value = updates.status;
         if (updates.promptFile !== undefined) row.getCell(8).value = updates.promptFile;
+        if (updates.research !== undefined) row.getCell(9).value = updates.research;
       });
       if (found) await workbook.xlsx.writeFile(EXCEL_PATH);
       return found;
@@ -167,6 +171,28 @@ export class ExcelManager {
       sheet.spliceRows(target, 1);
       await workbook.xlsx.writeFile(EXCEL_PATH);
       return true;
+    });
+  }
+
+  /**
+   * Deletes rows whose date is strictly older than `days` days ago (optionally within one brand).
+   * Rows with a missing/invalid date are kept. Returns the number of rows removed.
+   */
+  static pruneOlderThan(days: number, brand?: ContentBrand): Promise<number> {
+    return withLock(async () => {
+      const cutoff = new Date(Date.now() - days * 86400000).toISOString().slice(0, 10); // YYYY-MM-DD
+      const { workbook, sheet } = await load();
+      const targets: number[] = [];
+      sheet.eachRow((row, n) => {
+        if (n === 1) return;
+        const date = cellText(row.getCell(2).value);
+        const rowBrand = cellText(row.getCell(3).value);
+        if (brand && rowBrand !== brand) return;
+        if (/^\d{4}-\d{2}-\d{2}$/.test(date) && date < cutoff) targets.push(n);
+      });
+      for (const n of targets.reverse()) sheet.spliceRows(n, 1);
+      if (targets.length) await workbook.xlsx.writeFile(EXCEL_PATH);
+      return targets.length;
     });
   }
 

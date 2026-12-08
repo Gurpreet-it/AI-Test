@@ -1,0 +1,124 @@
+{
+  "_note": "Supported environments per target. Each component carries its own status. Only VERIFIED components are checked; others report UNVERIFIED. 'recommended' = versions shown in bold in the HCL matrix (EOS on or after the Unica release EOS).",
+  "targets": {
+    "26.1.0": {
+      "source": "https://help.hcl-software.com/unica/CommonGuides/en/26.1.0/SupportedEnvironments/ch1_supported_environments_matrix.html",
+      "components": {
+        "os": {
+          "status": "VERIFIED_FROM_DOCS",
+          "supported": {
+            "windows": [
+              "2012",
+              "2016",
+              "2019",
+              "2022"
+            ],
+            "aix": [
+              "7.1",
+              "7.2"
+            ],
+            "rhel": [
+              "8.6",
+              "9"
+            ],
+            "sles": [
+              "15.5"
+            ]
+          },
+          "recommended": {
+            "windows": [
+              "2019",
+              "2022"
+            ],
+            "sles": [
+              "15.5"
+            ]
+          },
+          "notes": "AIX listed as 7.2 TL4, 7.1 TL5, 7.2 TL5. Windows 2012 listed as 2012R2."
+        },
+        "app_server": {
+          "status": "VERIFIED_FROM_DOCS",
+          "supported": {
+            "tomcat": [
+              "10.1.55"
+            ],
+            "jboss": [
+              "8.1.0"
+            ]
+          },
+          "recommended": {
+            "tomcat": [
+              "10.1.55"
+            ],
+            "jboss": [
+              "8.1.0"
+            ]
+          },
+          "notes": "Only Tomcat and JBoss EAP are listed. WebSphere and WebLogic do not appear in the 26.1.0 matrix. Internal enablement deck confirms WebSphere/WebLogic are not supported on 26.1; customers must move to Tomcat or JBoss."
+        },
+        "db_system_tables": {
+          "status": "VERIFIED_FROM_DOCS",
+          "supported": {
+            "oracle": [
+              "12.1.0.1",
+              "12.1.0.2",
+              "12.2.0.1",
+              "19",
+              "21",
+              "23"
+            ],
+            "sqlserver": [
+              "2014",
+              "2016",
+              "2017",
+              "2019",
+              "2022"
+            ],
+            "db2": [
+              "11.1",
+              "11.5",
+              "12.1.4"
+            ],
+            "mariadb": [
+              "10.4",
+              "10.5.9",
+              "10.6",
+              "11.8.2"
+            ],
+            "postgresql": [
+              "13.1",
+              "14.1"
+            ]
+          },
+          "recommended": {
+            "oracle": [
+              "23"
+            ],
+            "sqlserver": [
+              "2022"
+            ],
+            "db2": [
+              "12.1.4"
+            ],
+            "mariadb": [
+              "11.8.2"
+            ]
+          },
+          "notes": "Oracle 19 includes 19.3 and RAC 19c; 21 = 21c (21.3); 23 = 23ai. SQL Server 2016 = 2016 SP1. Footnotes in the matrix not captured."
+        },
+        "jdk": {
+          "status": "VERIFIED",
+          "supported": {
+            "any": [
+              "17"
+            ]
+          },
+          "recommended": {},
+          "notes": "Java 17 LTS per internal enablement deck. Exact build not stated. Not yet confirmed on a public HCL page.",
+          "source": "INT p12, DET p4 (public); internal deck"
+        }
+      },
+      "deprecated_features": {}
+    }
+  }
+}

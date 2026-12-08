@@ -643,12 +643,12 @@
             }
         }
 
-        // Load test cases from JSON file
+        // Load workbook-backed test cases through the dashboard API
         async function loadTestCases() {
             try {
                 const response = await fetch(`${API_BASE}/unica_maxai/test_cases.json`);
-                if (!response.ok) throw new Error('Failed to load test cases');
                 const data = await response.json();
+                if (!response.ok) throw new Error(data.error || 'Failed to load test cases');
                 testCases = data;
                 const productSelector = document.getElementById('productSelector');
                 const selectedProduct = productSelector.value;
@@ -816,13 +816,11 @@
 
         // Run tests for selected product
         async function runTests() {
-            if (testCases.length === 0) {
-                try {
-                    await loadTestCases();
-                } catch (error) {
-                    alert('Failed to load test cases. Make sure the dashboard server is running.');
-                    return;
-                }
+            try {
+                await loadTestCases();
+            } catch (error) {
+                alert('Failed to load Excel test cases. Check the product workbooks and dashboard server.');
+                return;
             }
 
             const product = document.getElementById('productSelector').value;

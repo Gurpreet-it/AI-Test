@@ -1,0 +1,1573 @@
+{
+  "_note": "Per-product upgrade knowledge for target 26.1.0. Every rule carries 'src' = guide id from sources.json and 'p' = PDF page. Rules tagged INTERNAL come from the internal enablement deck. 'route_policy' is how the agent routes: 'suite' = follow upgrade_paths.json; 'own' = use product 'routes'; 'none' = no documented upgrade path. Nothing here is inferred; where the guides disagree the conflict id is listed and the agent reports DOC CONFLICT.",
+  "target": "26.1.0",
+  "install_order": {
+    "src": "FU",
+    "p": 6,
+    "order": [
+      "Platform",
+      "Campaign",
+      "Optimize",
+      "Interact",
+      "Deliver",
+      "Plan",
+      "Journey",
+      "COM",
+      "ContentIntegration",
+      "ContactCentral",
+      "AudienceCentral",
+      "SegmentCentral",
+      "Insights",
+      "Cognos",
+      "Detect",
+      "MaxAI",
+      "MaxAICDM",
+      "Superset",
+      "Collaborate",
+      "CDP",
+      "RTP"
+    ]
+  },
+  "suite_wide": {
+    "jre_backup": {
+      "src": [
+        "JRN",
+        "INT",
+        "PLN"
+      ],
+      "p": [
+        13,
+        13,
+        13
+      ],
+      "text": "The 26.1.0 upgrade deletes <UNICA_HOME>/jre and installs a new JRE (OpenJRE; IBM JRE on AIX). Back up custom files and certificates kept there first."
+    },
+    "same_unix_user": {
+      "src": "CMP",
+      "p": 17,
+      "text": "On UNIX the account that installed the product must run the upgrade or the installer will not detect the existing install."
+    },
+    "old_response_files": {
+      "src": "CMP",
+      "p": 17,
+      "text": "Remove old installer.properties / installer_<product>.properties files before running the installer."
+    },
+    "aix_slibclean": {
+      "src": "CMP",
+      "p": 28,
+      "text": "On AIX run slibclean as root before running the installer in upgrade mode."
+    },
+    "windows_launch": {
+      "src": "INT",
+      "p": 25,
+      "text": "On Windows 2019/2022 set JAVA_TOOL_OPTIONS=\"-Dos.name=Windows 7\" in the command prompt before launching installers (admin prompt on 2022)."
+    },
+    "tomcat_reencrypt": {
+      "src": [
+        "INT",
+        "PLN",
+        "JRN"
+      ],
+      "p": [
+        53,
+        34,
+        63
+      ],
+      "text": "After upgrading on Tomcat, re-encrypt database passwords with <PLATFORM_HOME>/tools/bin/encryptTomcatDBPasswords -d <password> and update the context XMLs manually."
+    },
+    "tomcat_jndi_prefix": {
+      "src": "INT",
+      "p": 52,
+      "text": "On Tomcat, JNDI names are referenced with the java:/comp/env/ prefix."
+    },
+    "ear_not_on_tomcat": {
+      "src": [
+        "COM",
+        "PLN"
+      ],
+      "p": [
+        19,
+        34
+      ],
+      "text": "EAR deployment is not supported on Tomcat."
+    },
+    "browser_origin_clusters": {
+      "src": "PLN",
+      "p": 35,
+      "text": "Disable 'Origin-keyed Agent Clusters by default' in Chrome and Edge or users are logged out (KB0107185)."
+    },
+    "silent_not_for_clusters": {
+      "src": [
+        "INT",
+        "PLN"
+      ],
+      "p": [
+        5,
+        5
+      ],
+      "text": "Silent mode is not supported for upgrades in clustered web application or clustered listener environments."
+    },
+    "licensing": {
+      "src": "FU",
+      "p": 5,
+      "text": "26.1.0 products are licence based. Licensing portal access comes through Unica Sales. Configure licences before starting."
+    },
+    "tomcat_versions": {
+      "src": "RTP",
+      "p": 4,
+      "text": "Tomcat 10.1.55 for 26.1.0; Tomcat 10.1.57 for 26.1.0.0.IF1."
+    },
+    "jdk17_public": {
+      "src": [
+        "INT",
+        "DET"
+      ],
+      "p": [
+        12,
+        4
+      ],
+      "text": "JDK 17 is required (Interact runtime with MQ must be on OpenJDK 17; Detect requires JDK 17). Confirms the INTERNAL deck."
+    },
+    "maxpermsize": {
+      "src": [
+        "JRN",
+        "INT"
+      ],
+      "p": [
+        62,
+        54
+      ],
+      "text": "Some guides still show -XX:MaxPermSize. That option was removed after Java 8; on JDK 17 the JVM refuses to start. Do not add it.",
+      "kind": "DOC_DEFECT"
+    }
+  },
+  "products": {
+    "Platform": {
+      "name": "Unica Platform",
+      "guide": "PLT",
+      "route_policy": "suite",
+      "required": true,
+      "in_place": {
+        "src": "PLT",
+        "p": 20,
+        "steps": [
+          {
+            "id": "plt-backup",
+            "type": "gate",
+            "text": "Back up the Platform system table database. If the upgrade fails there is no rollback and the data is corrupted.",
+            "p": 20
+          },
+          {
+            "id": "plt-roles",
+            "type": "gate",
+            "text": "User-defined group and role names must not clash with Platform/Campaign built-in names (for example 'Admin'). Rename before upgrade.",
+            "p": 17
+          },
+          {
+            "id": "plt-theme",
+            "type": "gate",
+            "text": "If the frameset was rebranded, back up corporatetheme.css and branding images from unica.war; restore into the new WAR before deploying.",
+            "p": 17
+          },
+          {
+            "id": "plt-undeploy",
+            "type": "manual",
+            "text": "Undeploy the Platform (unica.war) deployment.",
+            "p": 20
+          },
+          {
+            "id": "plt-installer",
+            "type": "execute",
+            "executor": "unica_installer",
+            "text": "Run the Unica master installer pointing at the ROOT install directory, then the Platform installer at the existing Platform directory. Automatic database setup unless policy requires manual.",
+            "p": 20
+          },
+          {
+            "id": "plt-manual-sql",
+            "type": "manual",
+            "when": "manual_db_setup",
+            "text": "Manual migration: run the ManagerUpdate/ManagerSchema upgrade scripts for your base version in order, then import configuration with configTool in the order listed in the chapter for your base version.",
+            "p": 62
+          },
+          {
+            "id": "plt-quartz",
+            "type": "execute",
+            "executor": "quartzjobtool",
+            "text": "Run quartzjobtool from Platform tools/bin. REQUIRED: without it every existing scheduled job fails to start.",
+            "p": 21
+          },
+          {
+            "id": "plt-deploy",
+            "type": "manual",
+            "text": "Deploy unica.war and verify login.",
+            "p": 21
+          }
+        ]
+      },
+      "conflicts": [
+        "DOC-PLT-MINVERSION",
+        "DOC-PLT-ORACLE-SCRIPT"
+      ],
+      "notes": [
+        {
+          "src": "PLT",
+          "p": 18,
+          "text": "Contact Central: if upgrading from 12.1.2 on Oracle or OneDB, Contact Central must already be installed for 12.1.2."
+        },
+        {
+          "src": "PLT",
+          "p": 17,
+          "text": "Dashboards with custom Digital Analytics portlets must be recreated after upgrade."
+        }
+      ],
+      "fast_upgrade": {
+        "src": "FU",
+        "p": 7,
+        "steps": [
+          {
+            "id": "fu-plt-import",
+            "type": "destructive",
+            "text": "DBA: import the source Platform system tables backup into the clean 26.1.0 Platform schema (drop the clean tables first). Shown, not executed.",
+            "p": 7
+          },
+          {
+            "id": "fu-plt-sql",
+            "type": "destructive",
+            "text": "DBA: run the Platform upgrade SQL chain for your base version and database (unicode or non-unicode variant) from <PLATFORM_HOME>/db/upgrade*/. Order and file names are in the Fast Upgrade Guide table for your DB. Shown, not executed.",
+            "p": 7
+          },
+          {
+            "id": "fu-plt-jdbc",
+            "type": "manual",
+            "text": "Update jdbc.properties under <PLATFORM_HOME>/tools/bin and <UNICA_HOME>/install with the clean-environment JDBC URL, user and encrypted password (encryptPasswords utility).",
+            "p": 12
+          },
+          {
+            "id": "fu-plt-config",
+            "type": "execute",
+            "executor": "configtool",
+            "args": {
+              "op": "import-vp",
+              "product": "Platform"
+            },
+            "text": "Upgrade Platform configuration: configTool -vp imports listed for your base version (Manager_config.xml and per-version files) in the documented order.",
+            "p": 13
+          },
+          {
+            "id": "fu-plt-version",
+            "type": "execute",
+            "executor": "configtool",
+            "args": {
+              "op": "version",
+              "product": "Platform"
+            },
+            "text": "Set Help > About version: export Affinium|Manager|about from the clean environment, then import it with -o after the data migration.",
+            "p": 14
+          },
+          {
+            "id": "fu-plt-quartz",
+            "type": "execute",
+            "executor": "quartzjobtool",
+            "text": "Run quartzjobtool so scheduled jobs start.",
+            "p": 14
+          },
+          {
+            "id": "fu-plt-verify",
+            "type": "verify",
+            "text": "Deploy unica.war, log in, check Settings > Configuration shows every product and Help > About shows 26.1.0.",
+            "p": 14
+          }
+        ]
+      }
+    },
+    "Campaign": {
+      "name": "Unica Campaign",
+      "guide": "CMP",
+      "route_policy": "suite",
+      "depends_on": [
+        "Platform"
+      ],
+      "in_place": {
+        "src": "CMP",
+        "p": 20,
+        "steps": [
+          {
+            "id": "cmp-backup",
+            "type": "gate",
+            "text": "Back up Campaign system tables, CAMPAIGN_HOME, and export configuration with configTool.",
+            "p": 15
+          },
+          {
+            "id": "cmp-listener-type",
+            "type": "decision",
+            "text": "Choose the listener node type: Campaign flowcharts only, Optimize sessions only, or both. For an existing Optimize listener, give Optimize_Home as the Campaign home so the installer detects it.",
+            "p": 4
+          },
+          {
+            "id": "cmp-gskit",
+            "type": "gate",
+            "when": "ssl_gskit",
+            "text": "If Campaign SSL used GSKIT, generate new certificates with OpenSSL and reconfigure one-way SSL per the Platform Administrator guide.",
+            "p": 23
+          },
+          {
+            "id": "cmp-undeploy",
+            "type": "manual",
+            "text": "Undeploy Campaign.war.",
+            "p": 23
+          },
+          {
+            "id": "cmp-installer",
+            "type": "execute",
+            "executor": "unica_installer",
+            "text": "Run the Unica installer and Campaign installer in the existing Campaign directory (upgrade mode).",
+            "p": 23
+          },
+          {
+            "id": "cmp-preupgrade",
+            "type": "execute",
+            "executor": "ac_preupgrade",
+            "text": "Run the pre-upgrade check utility. It validates CAMPAIGN_HOME and DB details and can chain into acUpgradeTool.",
+            "p": 16
+          },
+          {
+            "id": "cmp-acupgrade",
+            "type": "execute",
+            "executor": "ac_upgrade_tool",
+            "text": "Run acUpgradeTool. Check logs/ac_upgrade.log for warnings and errors before continuing (CHRH.log of 0 KB can be ignored).",
+            "p": 29
+          },
+          {
+            "id": "cmp-segment-upgrade",
+            "type": "execute",
+            "executor": "segment_upgrade_tool",
+            "text": "Run the segmentUpgrade tool.",
+            "p": 32
+          },
+          {
+            "id": "cmp-cdm-ddl",
+            "type": "destructive",
+            "when": "cdm_integration",
+            "text": "Campaign + CDM integration: ALTER ua_contacthistory to add CHANNELNAME and LOAD_TIMESTAMP (NOT NULL DEFAULT). Written in Oracle syntax only; adapt for other databases. Also apply to user-created audience-level history tables. Shown, not executed.",
+            "src": "PLN",
+            "p": 12
+          },
+          {
+            "id": "cmp-deploy",
+            "type": "manual",
+            "text": "Deploy Campaign.war, start the listener, verify flowchart run.",
+            "p": 35
+          }
+        ]
+      },
+      "conflicts": [
+        "DOC-CMP-HOPCHAIN",
+        "DOC-CAMPAIGN-120",
+        "DOC-DECK-PATHS"
+      ],
+      "notes": [
+        {
+          "src": "CMP",
+          "p": 22,
+          "text": "MariaDB system table upgrade is supported from 12.0.0."
+        },
+        {
+          "src": "CMP",
+          "p": 15,
+          "text": "PredictiveInsight is replaced by IBM SPSS Modeler Advantage Enterprise Marketing Management Edition."
+        }
+      ],
+      "fast_upgrade": {
+        "src": "FU",
+        "p": 19,
+        "steps": [
+          {
+            "id": "fu-cmp-import",
+            "type": "destructive",
+            "text": "DBA: import the source Campaign system tables into the clean 26.1.0 Campaign schema. Copy the partition folders (flowcharts, logs, templates) from source to target. Shown, not executed.",
+            "p": 19
+          },
+          {
+            "id": "fu-cmp-jdbcprops",
+            "type": "manual",
+            "text": "Copy jdbc.properties from <PLATFORM_HOME>/tools/bin to <CAMPAIGN_HOME>/install so acUpgradeTool can authenticate.",
+            "p": 20
+          },
+          {
+            "id": "fu-cmp-jvm",
+            "type": "decision",
+            "text": "Set the acUpgradeTool JVM option -DFAST_UPGRADE_VERSION=<base version pattern> (10.1.x, 11.0.x, 11.0.1.x, 11.1.x, 12.1.x). There is no documented value for 12.0.x (DOC-CAMPAIGN-120).",
+            "p": 20
+          },
+          {
+            "id": "fu-cmp-acupgrade",
+            "type": "execute",
+            "executor": "ac_upgrade_tool",
+            "args": {
+              "fast_upgrade": true
+            },
+            "text": "Run acUpgradeTool and select the Fast Upgrade base version when prompted. Check logs/ac_upgrade.log.",
+            "p": 20
+          },
+          {
+            "id": "fu-cmp-ddl",
+            "type": "destructive",
+            "text": "DBA: mandatory contact history DDL for 26.1.0 (ua_contacthistory CHANNELNAME and LOAD_TIMESTAMP, written in Oracle syntax; adapt per DB; also for user-created audience-level history tables). Shown, not executed.",
+            "p": 21
+          },
+          {
+            "id": "fu-cmp-jndi",
+            "type": "manual",
+            "text": "Update Campaign JNDI datasources in the app server to the clean-environment schema.",
+            "p": 20
+          },
+          {
+            "id": "fu-cmp-version",
+            "type": "execute",
+            "executor": "configtool",
+            "args": {
+              "op": "version",
+              "product": "Campaign"
+            },
+            "text": "Set Campaign Help > About version via configTool export/import of Affinium|Campaign|about.",
+            "p": 20
+          },
+          {
+            "id": "fu-cmp-verify",
+            "type": "verify",
+            "text": "Deploy Campaign.war, start the listener, open and run an existing flowchart.",
+            "p": 23
+          }
+        ]
+      }
+    },
+    "Optimize": {
+      "name": "Unica Optimize",
+      "guide": "CMP",
+      "route_policy": "suite",
+      "depends_on": [
+        "Campaign"
+      ],
+      "notes": [
+        {
+          "src": "CMP",
+          "p": 4,
+          "text": "From 12.0 Optimize is installed by the Campaign installer. A separate licence is required to run Optimize sessions."
+        },
+        {
+          "src": "CMP",
+          "p": 4,
+          "text": "Upgrade an Optimize listener by selecting 'Run Optimize sessions only' and giving Optimize_Home as the Campaign Home."
+        }
+      ]
+    },
+    "Interact": {
+      "name": "Unica Interact",
+      "guide": "INT",
+      "route_policy": "suite",
+      "depends_on": [
+        "Platform",
+        "Campaign"
+      ],
+      "requires_same_release": {
+        "src": "INT",
+        "p": 10,
+        "text": "Interact 26.1.0 requires Platform and Campaign on 26.1.0."
+      },
+      "in_place": {
+        "src": "INT",
+        "p": 24,
+        "steps": [
+          {
+            "id": "int-backup",
+            "type": "gate",
+            "text": "Back up the runtime environment: files, system tables, configuration (configTool export). One runtime per server group is enough.",
+            "p": 24
+          },
+          {
+            "id": "int-undeploy",
+            "type": "manual",
+            "text": "Undeploy interactRT.war and restart the app server so the WAR lock is released.",
+            "p": 25
+          },
+          {
+            "id": "int-installer",
+            "type": "execute",
+            "executor": "unica_installer",
+            "text": "Run the Unica installer; select Interact (Runtime, Design Time, Pattern State ETL, Insights reports as applicable). Same location as existing install.",
+            "p": 25
+          },
+          {
+            "id": "int-custom-ddl",
+            "type": "gate",
+            "when": "custom_audience_levels",
+            "text": "Custom audience levels or table views: edit aci_runtab_upgrd and aci_usrtab_upgrd for your DB BEFORE running the upgrade tools, including the UACI_IdsByType NextID for TypeID=2.",
+            "p": 26
+          },
+          {
+            "id": "int-setenv",
+            "type": "manual",
+            "text": "Set JAVA_HOME, JDBCDRIVER_CP/CLASS/URL, LOG settings in tools/upgrade/setenv for design time and runtime. With mssql-jdbc 13.2.1 append ;encrypt=true;trustServerCertificate=true to the JDBC URL in all five files.",
+            "p": 29
+          },
+          {
+            "id": "int-dt-tool",
+            "type": "execute",
+            "executor": "aci_upgrade_tool",
+            "text": "Run aciUpgradeTool (design time) once per partition. Needs the DB client (sqlplus/db2/osql) on the path. Start the target app server first.",
+            "p": 31
+          },
+          {
+            "id": "int-rt-tools",
+            "type": "execute",
+            "executor": "aci_upgrade_tool_rt",
+            "text": "Run aciUpgradeTool_runtab, then _lrntab (if built-in learning), _crhtab (if cross-session response tracking), _usrtab (if scoreOverride/defaultOffers). Once per server group. Set UPDATE_TOOL_DEFAULT_PARTITION_NAME first.",
+            "p": 33
+          },
+          {
+            "id": "int-ilpb",
+            "type": "destructive",
+            "text": "Optional ILPB migration (aciILPBUpgradeTool_usrtab) DROPS the Predicate and EnableStateId columns after migrating. Shown, not executed.",
+            "p": 16
+          },
+          {
+            "id": "int-redeploy",
+            "type": "manual",
+            "text": "Redeploy interactRT.war (context root /interact) and InteractDT.war (/InteractDT). Remove the stale treatmentStore node under Affinium|Interact|services|contactHist with configTool.",
+            "p": 35
+          },
+          {
+            "id": "int-verify",
+            "type": "verify",
+            "text": "Open /interact/jsp/admin.jsp > Interact Initialization Status; expect 'System initialized with no errors!'.",
+            "p": 55
+          }
+        ]
+      },
+      "conflicts": [
+        "DOC-INT-INPLACE-BASE"
+      ],
+      "notes": [
+        {
+          "src": "INT",
+          "p": 35,
+          "text": "Split VMs (Platform-Campaign and Platform-Interact): copy jdbc.properties from the Campaign VM before running aciUpgradeTool_crhtab, then restore it."
+        },
+        {
+          "src": "INT",
+          "p": 32,
+          "text": "If audience-specific detail contact history tables were not mapped before upgrade, add ABTestBranchID manually."
+        },
+        {
+          "src": "INT",
+          "p": 41,
+          "text": "Tomcat server.xml needs maxHttpHeaderSize=\"209715200\" and maxPostSize=\"-1\". Custom log4j entries must move to interact_log4j2.xml."
+        }
+      ],
+      "fast_upgrade": {
+        "src": "FU",
+        "p": 25,
+        "steps": [
+          {
+            "id": "fu-int-import",
+            "type": "destructive",
+            "text": "DBA: restore InteractDT, InteractRT, Learning and prod user DB schemas into the clean environment with the SAME schema names. Copy Interact files from Campaign partition folders. Shown, not executed.",
+            "p": 26
+          },
+          {
+            "id": "fu-int-dtnode",
+            "type": "execute",
+            "executor": "configtool",
+            "args": {
+              "op": "import-dt"
+            },
+            "text": "Sources before 12.1.5 only: import the InteractDT configuration node (configTool -i -p Affinium -f interactDT_configuration.xml).",
+            "p": 26
+          },
+          {
+            "id": "fu-int-setenv",
+            "type": "manual",
+            "text": "Set setenv for InteractDT and Interact tools/upgrade (JAVA_HOME=<UNICA_HOME>/jre, JDBCDRIVER_CP/CLASS/URL).",
+            "p": 26
+          },
+          {
+            "id": "fu-int-dt",
+            "type": "execute",
+            "executor": "aci_upgrade_tool",
+            "text": "Run aciUpgradeTool (design time) per partition.",
+            "p": 27
+          },
+          {
+            "id": "fu-int-rt",
+            "type": "execute",
+            "executor": "aci_upgrade_tool_rt",
+            "text": "Run aciUpgradeTool_runtab, then lrntab, crhtab, usrtab as applicable, per server group.",
+            "p": 28
+          },
+          {
+            "id": "fu-int-verify",
+            "type": "verify",
+            "text": "Deploy interactRT.war (/interact) and InteractDT.war (/InteractDT); check Interact Initialization Status.",
+            "p": 32
+          }
+        ]
+      }
+    },
+    "Deliver": {
+      "name": "Unica Deliver",
+      "guide": "FU",
+      "route_policy": "suite",
+      "depends_on": [
+        "Campaign"
+      ],
+      "notes": [
+        {
+          "src": "FU",
+          "p": 33,
+          "text": "Fast Upgrade procedure for Deliver is in the Fast Upgrade Guide. In-place upgrade follows the Campaign installer; see Campaign guide chapter 'Upgrade considerations to Deliver'."
+        },
+        {
+          "src": "SUP",
+          "p": 32,
+          "text": "Deliver reports need the acer_* scripts and daily stored procedures (sp_runid at least 10 minutes before the others)."
+        }
+      ],
+      "fast_upgrade": {
+        "src": "FU",
+        "p": 33,
+        "steps": [
+          {
+            "id": "fu-deliver-proc",
+            "type": "manual",
+            "text": "Follow the Fast Upgrade procedure for Unica Deliver in the Fast Upgrade Guide (p33). Record each sub-step here when done.",
+            "p": 33
+          }
+        ]
+      }
+    },
+    "Plan": {
+      "name": "Unica Plan",
+      "guide": "PLN",
+      "route_policy": "own",
+      "depends_on": [
+        "Platform"
+      ],
+      "routes": {
+        "src": "PLN",
+        "p": 9,
+        "same_as_suite": true
+      },
+      "in_place": {
+        "src": "PLN",
+        "p": 16,
+        "steps": [
+          {
+            "id": "pln-dupes",
+            "type": "destructive",
+            "text": "Run the duplicate proj_request_id query on uap_projects. Duplicates must be analysed and deleted or the upgrade may fail. Shown, not executed.",
+            "p": 13
+          },
+          {
+            "id": "pln-link",
+            "type": "gate",
+            "when": "campaign_integration",
+            "text": "Create linked campaigns for campaign projects and accept or reject pending project requests BEFORE upgrade, or they will not link afterwards.",
+            "p": 14
+          },
+          {
+            "id": "pln-backup",
+            "type": "gate",
+            "text": "Undeploy Plan; back up the install folder and the Plan database. Back up trigger procedures and procedure_plugins.xml under devkits/integration/examples/src/procedure.",
+            "p": 16
+          },
+          {
+            "id": "pln-installer",
+            "type": "execute",
+            "executor": "unica_installer",
+            "text": "Run the installer against the existing Plan directory (upgrade mode). Manual DB: umodbsetup -t upgrade (use -f -b <base> after a failed attempt). Do not deploy plan.war before the DB is upgraded.",
+            "p": 16
+          },
+          {
+            "id": "pln-ehcache",
+            "type": "verify",
+            "text": "Check conf/plan_ehcache.xml contains name=\"PlanEhCacheManager\" (unique per node in a cluster).",
+            "p": 16
+          },
+          {
+            "id": "pln-sysmenu",
+            "type": "manual",
+            "when": "source_before_12.0",
+            "text": "Sources before 12.0: in conf/locale/*/sysmenu.xml rename menugroup 'projectmanagement' to 'Operations' to avoid two Plan menus.",
+            "p": 17
+          },
+          {
+            "id": "pln-deploy",
+            "type": "manual",
+            "text": "Deploy plan.war (Campaign must be upgraded and running if integrated). Settings > Plan Settings > Unica Plan Upgrade: run the upgrade processes. Validate Templates. Synchronize Menus.",
+            "p": 20
+          },
+          {
+            "id": "pln-triggers",
+            "type": "manual",
+            "text": "Restore trigger procedures and set attachmentFolders paths (graphicalRefUploadDir, templateImageDir, recentDataDir, workingAreaDir).",
+            "p": 21
+          },
+          {
+            "id": "pln-verify",
+            "type": "verify",
+            "text": "Logs must not contain 'UAPContext Init failed'. Create a plan, program, project and custom object.",
+            "p": 20
+          }
+        ]
+      },
+      "notes": [
+        {
+          "src": "PLN",
+          "p": 33,
+          "text": "Tomcat plands datasource: removeAbandoned=\"true\" removeAbandonedTimeout=\"300\". JBoss default max-post-size is 10 MB; raise it for large files."
+        },
+        {
+          "src": "PLN",
+          "p": 21,
+          "text": "If migrating offers to Centralized Offer Management behind a reverse proxy, set serverURLInternal."
+        }
+      ],
+      "fast_upgrade": {
+        "src": "FU",
+        "p": 35,
+        "steps": [
+          {
+            "id": "fu-pln-import",
+            "type": "destructive",
+            "text": "DBA: import the source Plan system tables into the clean 26.1.0 Plan schema. Shown, not executed.",
+            "p": 35
+          },
+          {
+            "id": "fu-pln-files",
+            "type": "manual",
+            "text": "Copy or merge accountattachments, approvalitems, assets, componentattachments, images, invoiceattachments, planattachments, programattachments, projectattachments and templates from source to target PLAN_HOME. Copy customised plan_log4j.xml (log4j2 format) and plan_ehcache.xml (name=\"PlanEhCacheManager\").",
+            "p": 35
+          },
+          {
+            "id": "fu-pln-umodb",
+            "type": "execute",
+            "executor": "umodbsetup",
+            "text": "Run umodbsetup -t upgrade (manual DB) and the configTool imports for Plan listed in the guide.",
+            "p": 37
+          },
+          {
+            "id": "fu-pln-verify",
+            "type": "verify",
+            "text": "Deploy plan.war; Settings > Plan Settings > Unica Plan Upgrade processes; Synchronize Menus; no 'UAPContext Init failed' in logs.",
+            "p": 41
+          }
+        ]
+      }
+    },
+    "Journey": {
+      "name": "Unica Journey",
+      "guide": "JRN",
+      "route_policy": "own",
+      "depends_on": [
+        "Platform"
+      ],
+      "routes": {
+        "src": "JRN",
+        "p": 3,
+        "method": "In-place upgrade",
+        "min_base_by_db": {
+          "oracle": "12.1",
+          "sqlserver": "12.1.0.3",
+          "mariadb": "12.1.0.3",
+          "db2": "12.1.4",
+          "postgresql": "12.1.8"
+        },
+        "also_allowed": [
+          "25.1",
+          "25.1.0.1",
+          "25.1.1"
+        ],
+        "then": "26.1.0 -> 26.1.0.0.IF1 in-place",
+        "fast_upgrade": {
+          "src": "FU",
+          "p": 42,
+          "text": "Fast Upgrade only from 12.1.7, 12.1.8 or 12.1.9; earlier needs a utility from support. Same OS on source and target."
+        }
+      },
+      "in_place": {
+        "src": "JRN",
+        "p": 8,
+        "steps": [
+          {
+            "id": "jrn-ignite-fix",
+            "type": "gate",
+            "when": "source_in:12.1.7,12.1.8,12.1.9,12.1.10,25.1,25.1.0.1",
+            "text": "MANDATORY: run the Ignite cache fix (IgniteFixUtility from FNO) with Java 1.8 on Web and Engine; confirm partitionInfoCache and platformConfigCache .dat files are gone. If not, contact support before proceeding.",
+            "p": 8
+          },
+          {
+            "id": "jrn-backup",
+            "type": "gate",
+            "text": "Back up Journey system and report databases, the Ignite work directories for Web and Engine, Kafka logs, and application.properties for Web and Engine.",
+            "p": 9
+          },
+          {
+            "id": "jrn-platform",
+            "type": "gate",
+            "text": "Platform must already be at 26.1.0 and running.",
+            "p": 5
+          },
+          {
+            "id": "jrn-installer",
+            "type": "execute",
+            "executor": "unica_installer",
+            "text": "Run the Unica installer and Journey installer in the existing location. Components: Web, Engine, Kafka standalone, templates.",
+            "p": 27
+          },
+          {
+            "id": "jrn-props",
+            "type": "manual",
+            "text": "The installer overwrites application.properties (backup saved as application.properties.bkp). Merge custom settings back for Web and Engine. Keep the same Ignite and temp paths as before.",
+            "p": 45
+          },
+          {
+            "id": "jrn-oracle",
+            "type": "destructive",
+            "when": "db:oracle",
+            "text": "Oracle: check JOURNEYDELIVERRESPONSEMASTER.email nullability (ALTER ... MODIFY email NULL if NOT NULL); recompile invalid triggers and procedures; check process_journey_goals_hist. Shown, not executed.",
+            "p": 59
+          },
+          {
+            "id": "jrn-jvm",
+            "type": "manual",
+            "text": "Add the --add-opens JVM arguments for Journey Web and Engine; Engine also -DIGNITE_ENABLE_OBJECT_INPUT_FILTER_AUTOCONFIGURATION=false. Copy journeyCommonUtility.jar to tomcat/lib. Oracle: supply ojdbc.jar (Engine -Dloader.path; Web tomcat/lib).",
+            "p": 60
+          },
+          {
+            "id": "jrn-platform-cfg",
+            "type": "manual",
+            "text": "Platform: token lifetime 1800 s; API security settings per the guide; Deliver TMS REST URL; restart Platform.",
+            "p": 41
+          },
+          {
+            "id": "jrn-deploy",
+            "type": "manual",
+            "text": "Deploy journey.war in its OWN Tomcat instance (never with unica.war). Start Zookeeper, Kafka, Engine (master node first), Web.",
+            "p": 59
+          },
+          {
+            "id": "jrn-verify",
+            "type": "verify",
+            "text": "Log in as a JourneyAdmin, open an existing journey, publish a test journey.",
+            "p": 48
+          }
+        ]
+      },
+      "conflicts": [
+        "DOC-JOURNEY"
+      ],
+      "doc_defects": [
+        {
+          "src": "JRN",
+          "p": 4,
+          "text": "PostgreSQL rename SQL is broken as printed (schema 'jouurneysys', target column name contains a space)."
+        },
+        {
+          "src": "JRN",
+          "p": 38,
+          "text": "Unfilled placeholder: 'we must mention the location here'."
+        },
+        {
+          "src": "JRN",
+          "p": 62,
+          "text": "Tomcat example uses -XX:MaxPermSize=512m; fails on JDK 17."
+        }
+      ],
+      "fast_upgrade": {
+        "src": "FU",
+        "p": 42,
+        "steps": [
+          {
+            "id": "fu-jrn-eligible",
+            "type": "gate",
+            "text": "Fast Upgrade only from Journey 12.1.7, 12.1.8 or 12.1.9. Earlier versions need a utility from Unica support. Source and target OS must match.",
+            "p": 42
+          },
+          {
+            "id": "fu-jrn-files",
+            "type": "manual",
+            "text": "Install Journey 26.1.0 in the target; copy <Journey>/Files and the Kafka log files from source to target; back up Ignite work directories for Web and Engine.",
+            "p": 42
+          },
+          {
+            "id": "fu-jrn-import",
+            "type": "destructive",
+            "text": "DBA: drop and recreate the target Journey system and report schemas, restore the source backups (same schema names), then run the delta DDL chain for your base version and DB from <Journey>/Web/ddl/upgrade*/. Shown, not executed.",
+            "p": 43
+          },
+          {
+            "id": "fu-jrn-props",
+            "type": "manual",
+            "text": "Merge application.properties for Web and Engine; same Ignite and temp paths; JVM --add-opens arguments; Platform token lifetime 1800 s.",
+            "p": 45
+          },
+          {
+            "id": "fu-jrn-verify",
+            "type": "verify",
+            "text": "Start Zookeeper, Kafka, Engine, Web; open an existing journey; publish a test journey.",
+            "p": 45
+          }
+        ]
+      }
+    },
+    "COM": {
+      "name": "Unica Centralized Offer Management",
+      "guide": "COM",
+      "route_policy": "own",
+      "depends_on": [
+        "Platform",
+        "Campaign"
+      ],
+      "routes": {
+        "src": "COM",
+        "p": 12,
+        "from": {
+          "12.0.x": [
+            "Fast Upgrade to 12.1.0 then in-place to 26.1.0",
+            "Fast Upgrade to 26.1.0"
+          ],
+          "12.1.x": [
+            "In-place to 26.1.0",
+            "Fast Upgrade to 26.1.0"
+          ],
+          "25.1.x": [
+            "In-place to 26.1.0"
+          ]
+        },
+        "no_row_for": "10.1.x and 11.x.x (suite page allows them)"
+      },
+      "in_place": {
+        "src": "COM",
+        "p": 12,
+        "steps": [
+          {
+            "id": "com-conf",
+            "type": "gate",
+            "text": "Back up OFFER_HOME/conf. The installer overwrites it. Compare and merge after the upgrade.",
+            "p": 10
+          },
+          {
+            "id": "com-cfgexport",
+            "type": "gate",
+            "text": "Export configuration with configTool.",
+            "p": 11
+          },
+          {
+            "id": "com-installer",
+            "type": "execute",
+            "executor": "unica_installer",
+            "text": "Run the installer in the existing directory; select the backup option. Order: Platform, Campaign, then COM.",
+            "p": 12
+          },
+          {
+            "id": "com-plugins",
+            "type": "manual",
+            "when": "campaign_pdk_plugins",
+            "text": "Copy Campaign PDK validation plugins to <Offer_home>/devkits/validation (back up first) and update offer|partitions|partition<n>|validation and offerCodeGenerator if the path differs.",
+            "p": 20
+          },
+          {
+            "id": "com-log4j",
+            "type": "manual",
+            "text": "Merge logging changes into the single log4j2.xml (log4j.xml merged since 12.1.0.4).",
+            "p": 20
+          },
+          {
+            "id": "com-deploy",
+            "type": "manual",
+            "text": "Deploy Offer.war. Oracle: -Doracle.jdbc.J2EE13Compliant=true. Verify Settings > Offer settings and Offer > Offers as OfferAdmin.",
+            "p": 21
+          }
+        ]
+      },
+      "conflicts": [
+        "DOC-ORACLE-J2EE13"
+      ],
+      "doc_defects": [
+        {
+          "src": "COM",
+          "p": 3,
+          "text": "Default install directory shown as /root/HCL/Unica (implies a root install)."
+        },
+        {
+          "src": "COM",
+          "p": 4,
+          "text": "Sample response file includes UNICA_COM_DB_PASSWORD; treat response files as secrets."
+        }
+      ],
+      "fast_upgrade": {
+        "src": "FU",
+        "p": 46,
+        "steps": [
+          {
+            "id": "fu-com-order",
+            "type": "gate",
+            "text": "Platform and Campaign Fast Upgrade complete first.",
+            "p": 46
+          },
+          {
+            "id": "fu-com-codegen",
+            "type": "manual",
+            "text": "Copy custom offer code generators (and their DLL/SO/EXE) to <CentralizedOffer>/bin, or to the location set at Affinium|Offer|partitions|partition<n>|offerCodeGenerator.",
+            "p": 46
+          },
+          {
+            "id": "fu-com-verify",
+            "type": "verify",
+            "text": "Deploy Offer.war; verify Settings > Offer settings and Offer > Offers.",
+            "p": 46
+          }
+        ]
+      }
+    },
+    "SegmentCentral": {
+      "name": "Unica Segment Central",
+      "guide": "SEG",
+      "route_policy": "own",
+      "depends_on": [
+        "Platform",
+        "Campaign"
+      ],
+      "routes": {
+        "src": "SEG",
+        "p": 5,
+        "from": {
+          "12.1.x": [
+            "In-place to 26.1.0/IF1",
+            "Fast Upgrade to 26.1.0/IF1"
+          ],
+          "25.1.x": [
+            "In-place to 26.1.0/IF1"
+          ]
+        },
+        "postgresql_upgrade_min": "12.1.8"
+      },
+      "in_place": {
+        "src": "SEG",
+        "p": 7,
+        "steps": [
+          {
+            "id": "seg-jobs",
+            "type": "gate",
+            "text": "Bring every publish and export job to a final status (Completed, Cancelled, Abandoned). Pre-26.1 jobs disappear from the Analysis tab after upgrade (metadata is kept).",
+            "p": 30
+          },
+          {
+            "id": "seg-conf",
+            "type": "gate",
+            "text": "Back up SEGMENT_CENTRAL_HOME/conf; the installer overwrites it. Merge after.",
+            "p": 7
+          },
+          {
+            "id": "seg-installer",
+            "type": "execute",
+            "executor": "unica_installer",
+            "text": "Run the installer in the existing directory; order Platform, Campaign, Segment Central.",
+            "p": 13
+          },
+          {
+            "id": "seg-deploy",
+            "type": "manual",
+            "text": "Deploy SegmentCentral.war and SegmentationEngine.war. JNDI UnicaPlatformDS and campaignPartition<n>DS for every partition; JDBC connections for every Campaign user datasource. Set the temp-table datasource under Affinium|Campaign|partitions|partitionN|segmentCentral. Assign SegmentCentralUser.",
+            "p": 23
+          }
+        ]
+      },
+      "conflicts": [
+        "DOC-ORACLE-J2EE13",
+        "DOC-RATE-LIMIT"
+      ],
+      "fast_upgrade": {
+        "src": "FU",
+        "p": 52,
+        "steps": [
+          {
+            "id": "fu-segmentcentral-proc",
+            "type": "manual",
+            "text": "Follow the Fast Upgrade procedure for Unica Segment Central in the Fast Upgrade Guide (p52). Record each sub-step here when done.",
+            "p": 52
+          }
+        ]
+      }
+    },
+    "AudienceCentral": {
+      "name": "Unica Audience Central",
+      "guide": "AUD",
+      "route_policy": "own",
+      "depends_on": [
+        "Platform",
+        "Campaign"
+      ],
+      "routes": {
+        "src": "AUD",
+        "p": 7,
+        "from": {
+          "12.1.x": [
+            "In-place to 26.1.0",
+            "Fast Upgrade to 26.1.0"
+          ],
+          "25.1.x": [
+            "In-place to 26.1.0"
+          ]
+        },
+        "direct_install_ok": "Can be installed directly at 26.1.0 once Platform and Campaign are 26.1.0 (no base 12.1.4 needed)."
+      },
+      "in_place": {
+        "src": "AUD",
+        "p": 7,
+        "steps": [
+          {
+            "id": "aud-conf",
+            "type": "gate",
+            "text": "Back up AUDIENCE_CENTRAL_HOME/conf; the installer overwrites it.",
+            "p": 7
+          },
+          {
+            "id": "aud-installer",
+            "type": "execute",
+            "executor": "unica_installer",
+            "text": "Run the installer in the existing directory.",
+            "p": 13
+          },
+          {
+            "id": "aud-deploy",
+            "type": "manual",
+            "text": "Deploy AudienceCentral.war. Datasource entries also in the Campaign Tomcat instance. Tomcat: -Dorg.apache.catalina.connector.RECYCLE_FACADES=false. HTTP setups: disable 'Secure API access over HTTPS' for Audience Central V1 APIs. Assign the Audience Central user role.",
+            "p": 25
+          }
+        ]
+      },
+      "doc_defects": [
+        {
+          "src": "AUD",
+          "p": 23,
+          "text": "JVM home property named -DAUDIENCE_CENTRAL_HOME in the table and -DAUDIENCE_HOME in the deployment steps. Confirm with product which is read."
+        },
+        {
+          "src": "AUD",
+          "p": 28,
+          "text": "Role named AudienceUser on p28 and AudienceCentralUser on p29."
+        }
+      ],
+      "fast_upgrade": {
+        "src": "FU",
+        "p": 52,
+        "steps": [
+          {
+            "id": "fu-audiencecentral-proc",
+            "type": "manual",
+            "text": "Follow the Fast Upgrade procedure for Unica Audience Central in the Fast Upgrade Guide (p52). Record each sub-step here when done.",
+            "p": 52
+          }
+        ]
+      }
+    },
+    "ContactCentral": {
+      "name": "Unica Contact Central",
+      "guide": "FU",
+      "route_policy": "suite",
+      "depends_on": [
+        "Platform"
+      ],
+      "notes": [
+        {
+          "src": "FU",
+          "p": 50,
+          "text": "Fast Upgrade procedure in the Fast Upgrade Guide. In-place: installed and upgraded as a Platform component (database type and connection prompted during Platform upgrade)."
+        }
+      ],
+      "fast_upgrade": {
+        "src": "FU",
+        "p": 50,
+        "steps": [
+          {
+            "id": "fu-contactcentral-proc",
+            "type": "manual",
+            "text": "Follow the Fast Upgrade procedure for Unica Contact Central in the Fast Upgrade Guide (p50). Record each sub-step here when done.",
+            "p": 50
+          }
+        ]
+      }
+    },
+    "ContentIntegration": {
+      "name": "Unica Content Integration",
+      "guide": "FU",
+      "route_policy": "suite",
+      "depends_on": [
+        "Platform"
+      ],
+      "notes": [
+        {
+          "src": "FU",
+          "p": 47,
+          "text": "Fast Upgrade procedure in the Fast Upgrade Guide (ContentIntegrationUpdate_261 script is part of the Platform chain)."
+        }
+      ],
+      "fast_upgrade": {
+        "src": "FU",
+        "p": 47,
+        "steps": [
+          {
+            "id": "fu-contentintegration-proc",
+            "type": "manual",
+            "text": "Follow the Fast Upgrade procedure for Unica Content Integration in the Fast Upgrade Guide (p47). Record each sub-step here when done.",
+            "p": 47
+          }
+        ]
+      }
+    },
+    "Insights": {
+      "name": "Unica Insights Reports",
+      "guide": "FU",
+      "route_policy": "suite",
+      "notes": [
+        {
+          "src": "FU",
+          "p": 53,
+          "text": "Fast Upgrade procedure in the Fast Upgrade Guide."
+        },
+        {
+          "src": "SUP",
+          "p": 8,
+          "text": "Insights must be disabled before Superset reports are enabled; a customer cannot run both."
+        }
+      ],
+      "fast_upgrade": {
+        "src": "FU",
+        "p": 53,
+        "steps": [
+          {
+            "id": "fu-insights-proc",
+            "type": "manual",
+            "text": "Follow the Fast Upgrade procedure for Unica Insights Reports in the Fast Upgrade Guide (p53). Record each sub-step here when done.",
+            "p": 53
+          }
+        ]
+      }
+    },
+    "Cognos": {
+      "name": "Cognos Reports",
+      "guide": "FU",
+      "route_policy": "suite",
+      "doc_defects": [
+        {
+          "src": "FU",
+          "p": 56,
+          "text": "Procedure says to install Cognos 'compatible with HCL Unica v12.1.1' (stale)."
+        }
+      ],
+      "fast_upgrade": {
+        "src": "FU",
+        "p": 56,
+        "steps": [
+          {
+            "id": "fu-cognos-proc",
+            "type": "manual",
+            "text": "Follow the Fast Upgrade procedure for Cognos Reports in the Fast Upgrade Guide (p56). Record each sub-step here when done. Note: the guide still says 'Cognos compatible with HCL Unica v12.1.1'; confirm the Cognos version with product.",
+            "p": 56
+          }
+        ]
+      }
+    },
+    "Collaborate": {
+      "name": "Unica Collaborate",
+      "guide": "FU",
+      "route_policy": "none",
+      "no_path_reason": {
+        "src": "FU",
+        "p": 48,
+        "text": "The Fast Upgrade procedure targets Collaborate 12.1.7, not 26.1.0. No documented route to 26.1.0. Contact product/support."
+      }
+    },
+    "Detect": {
+      "name": "HCL Detect",
+      "guide": "DET",
+      "route_policy": "own",
+      "depends_on": [
+        "Platform"
+      ],
+      "routes": {
+        "src": "DET",
+        "p": 3,
+        "from": {
+          "26.1.0": [
+            "In-place to 26.1.0.IF1 (Platform also goes to IF1)"
+          ]
+        },
+        "below_26.1": "No upgrade path documented. Pre-26.1 (VM) Detect is a clean install on 26.1 (MariaDB, Tomcat, Redis)."
+      },
+      "stack": {
+        "src": "DET",
+        "p": 4,
+        "mariadb": "11.8.2",
+        "tomcat": "10.1.57",
+        "jdk": "17",
+        "redis": "8.2.5"
+      },
+      "in_place": {
+        "src": "DET",
+        "p": 5,
+        "steps": [
+          {
+            "id": "det-base",
+            "type": "gate",
+            "text": "Base must be exactly 26.1.0. Platform upgraded to 26.1.0.IF1 first. Temp space > 3x installer.",
+            "p": 4
+          },
+          {
+            "id": "det-stop",
+            "type": "manual",
+            "text": "Stop the Detect engine and the application server.",
+            "p": 5
+          },
+          {
+            "id": "det-installer",
+            "type": "execute",
+            "executor": "unica_installer",
+            "text": "Run the installer into the existing directory; component J2EE Application; MariaDB; Redisson config <DETECT_HOME>/conf/redisson.yaml; three endpoints. Select 'Do not create an EAR file'.",
+            "p": 5
+          },
+          {
+            "id": "det-post",
+            "type": "manual",
+            "text": "setenv: -DHCL_UNICA_DETECT_HOME=<DETECT_HOME> -DUNICA_PLATFORM_CACHE_ENABLED=true. detect.xml pool properties for UnicaPlatformDS and UnicaDetectDS. MariaDB JDBC jar in tomcat/lib. JAVA_HOME = JDK 17 (not JRE). Linux: chmod 775 webapps/detect/WEB-INF.",
+            "p": 7
+          },
+          {
+            "id": "det-verify",
+            "type": "verify",
+            "text": "Start app server and engine; check Tomcat and Detect logs; installer logs under <INSTALL_HOME>/Installer_Logs.",
+            "p": 8
+          }
+        ]
+      },
+      "conflicts": [
+        "DOC-DETECT"
+      ]
+    },
+    "CDP": {
+      "name": "HCL CDP",
+      "guide": "CDP",
+      "route_policy": "own",
+      "deployment": "cloud_native",
+      "routes": {
+        "src": "CDP",
+        "p": 3,
+        "from": {
+          "12.1.8": [
+            "26.1.0/IF1"
+          ],
+          "12.1.9": [
+            "26.1.0/IF1"
+          ],
+          "12.1.10": [
+            "26.1.0/IF1"
+          ],
+          "25.1.0": [
+            "26.1.0/IF1"
+          ],
+          "25.1.1": [
+            "26.1.0/IF1"
+          ]
+        },
+        "below_12.1.8": "No documented path.",
+        "method": "Devtron UI or helm upgrade <release> <chart> -f values.yaml"
+      },
+      "in_place": {
+        "src": "CDP",
+        "p": 4,
+        "steps": [
+          {
+            "id": "cdp-prep",
+            "type": "gate",
+            "text": "Push the new images to the registry; push charts to the Devtron repo or registry; add the latest secret values to Vault or AWS Secrets Manager.",
+            "p": 4
+          },
+          {
+            "id": "cdp-backup",
+            "type": "gate",
+            "text": "Recommendation (not in the guide): back up the database and volumes and record the current helm revision (helm history) so helm rollback is possible.",
+            "kind": "RECOMMENDATION"
+          },
+          {
+            "id": "cdp-upgrade",
+            "type": "execute",
+            "executor": "helm_upgrade",
+            "text": "Update values.yaml (image repository, tags, config) then helm upgrade <release> <chart-path> -f values.yaml, or Update and Deploy in Devtron.",
+            "p": 10
+          },
+          {
+            "id": "cdp-verify",
+            "type": "verify",
+            "text": "Old pods terminated, new pods Running, functional check.",
+            "p": 11
+          }
+        ]
+      },
+      "doc_defects": [
+        {
+          "src": "CDP",
+          "p": 3,
+          "text": "'25.1.11' should read 25.1.1; no 25.1.0.1 row; no rollback or data-migration guidance; screenshots missing."
+        }
+      ]
+    },
+    "RTP": {
+      "name": "HCL Real Time Personalization",
+      "guide": "RTP",
+      "route_policy": "none",
+      "deployment": "cloud_native",
+      "no_path_reason": {
+        "src": "RTP",
+        "p": 3,
+        "text": "The 26.1.0 RTP document is a deployment guide (Kubernetes/Helm). No upgrade or migration procedure is documented."
+      },
+      "risks": [
+        {
+          "src": "RTP",
+          "p": 4,
+          "kind": "SECURITY",
+          "text": "Lists Apache ActiveMQ 5.15.8; releases of that line before 5.15.16 are affected by CVE-2023-46604 (critical RCE). Confirm the shipped version with product."
+        },
+        {
+          "src": "RTP",
+          "p": 4,
+          "kind": "EOL",
+          "text": "Lists CentOS 8, SLES 12 SP5, Kubernetes 1.21/1.22, Oracle 12c."
+        },
+        {
+          "src": "RTP",
+          "p": 13,
+          "kind": "DOC_DEFECT",
+          "text": "Helm 2 syntax (--name, --purge, stable/nginx-ingress) with a Helm 3 requirement; commands fail."
+        }
+      ]
+    },
+    "MaxAI": {
+      "name": "HCL MaxAI",
+      "guide": "MAX",
+      "route_policy": "none",
+      "no_path_reason": {
+        "src": "MAX",
+        "p": 3,
+        "text": "On-prem MaxAI is new in 26.1.0: clean install on a fresh, empty database. Installer is GUI/X Window only."
+      },
+      "risks": [
+        {
+          "src": "MAX",
+          "p": 4,
+          "kind": "AIR_GAP",
+          "text": "Needs Redis 8+, Python 3.12.0 and (Windows) VS Build Tools to compile native Python dependencies; the guide does not describe an offline install."
+        },
+        {
+          "src": "MAX",
+          "p": 25,
+          "kind": "DATA_RESIDENCY",
+          "text": "Default LLM and embedding provider is OpenAI (text-embedding-3-small for segment definitions and customer data mapping). An OpenAI-OSS server URL option exists for self-hosted models."
+        }
+      ]
+    },
+    "MaxAICDM": {
+      "name": "HCL MaxAI CDM",
+      "guide": "CDM",
+      "route_policy": "none",
+      "depends_on": [
+        "Platform",
+        "Campaign"
+      ],
+      "no_path_reason": {
+        "src": "CDM",
+        "p": 3,
+        "text": "New on-prem in 26.1.0; clean install. Requires Platform 26.1.0.0 and Campaign 26.1.0.0 running."
+      },
+      "risks": [
+        {
+          "src": "CDM",
+          "p": 8,
+          "kind": "AIR_GAP",
+          "text": "Airflow 3.1.2, dbt adapters and the ODBC driver are installed from PyPI and packages.microsoft.com."
+        },
+        {
+          "src": "CDM",
+          "p": 5,
+          "kind": "DATA_RESIDENCY",
+          "text": "Snowflake is a supported target database (cloud)."
+        },
+        {
+          "src": "CDM",
+          "p": 18,
+          "kind": "GATE",
+          "text": "SQL Server and Snowflake post-grant scripts are not in the package; obtain them from the HCL representative."
+        },
+        {
+          "src": [
+            "MAX",
+            "CDM"
+          ],
+          "p": [
+            4,
+            5
+          ],
+          "kind": "DOC_CONFLICT",
+          "text": "MaxAI requires Python 3.12.0; CDM requires Python 3.10."
+        }
+      ]
+    },
+    "Superset": {
+      "name": "Superset Reports",
+      "guide": "SUP",
+      "route_policy": "suite",
+      "notes": [
+        {
+          "src": "SUP",
+          "p": 8,
+          "text": "Disable Unica Insights before enabling Superset."
+        },
+        {
+          "src": "SUP",
+          "p": 16,
+          "text": "On-prem: run superset_report_functions.sql and superset_view.sql for your DB from <Product_Home>/Report/superset."
+        },
+        {
+          "src": "SUP",
+          "p": 9,
+          "text": "Deliver reports are not supported on PostgreSQL; RTP reports only on MariaDB."
+        }
+      ]
+    }
+  },
+  "fast_upgrade_common": {
+    "src": "FU",
+    "p": 5,
+    "steps": [
+      {
+        "id": "fu-clean-env",
+        "type": "gate",
+        "text": "Build the clean 26.1.0 environment: same products, same OS family and same DB vendor as the source, at versions supported by 26.1.0. Prefer separate hardware. Confirm the 26.1.0 applications start, then stop all 26.1.0 services and listeners.",
+        "p": 5
+      },
+      {
+        "id": "fu-source-backup",
+        "type": "gate",
+        "text": "Take full backups of the source system table databases (Platform, Campaign and every product) and the source file system (UNICA_HOME, partitions, Files). Nothing is restored into the clean environment from anything else.",
+        "p": 6
+      },
+      {
+        "id": "fu-licence",
+        "type": "gate",
+        "text": "Licences for 26.1.0 configured in the clean environment before any product import.",
+        "p": 5
+      }
+    ]
+  }
+}

@@ -92,7 +92,7 @@ function parseJson(text: string): unknown {
   }
 }
 
-async function buildSpec(topic: string, brand: Brand): Promise<Spec | null> {
+async function buildSpec(topic: string, brand: Brand, research = ""): Promise<Spec | null> {
   const audience =
     brand === "hcl-unica"
       ? "marketing leaders and campaign managers evaluating HCL Unica / Unica+ (enterprise marketing automation)"
@@ -108,7 +108,7 @@ async function buildSpec(topic: string, brand: Brand): Promise<Spec | null> {
   const prompt = `You are designing the text for ONE professional educational infographic.
 Topic: "${topic}"
 Audience: ${audience}
-
+${research.trim() ? `Background notes (stay consistent with them; do not add numbers or facts beyond them):\n${research.trim().slice(0, 1500)}\n` : ""}
 Return ONLY a JSON object with exactly these keys (all text must be short, plain, and fit on a graphic):
 {
  "title": "short main title, max 6 words",
@@ -247,7 +247,8 @@ Spell every word correctly; no cut-off, overlapping or tiny unreadable text.`;
 export class ImageGenerator {
   async run(
     topic: string,
-    brand: Brand = "tech"
+    brand: Brand = "tech",
+    research = ""
   ): Promise<{ success: boolean; filePath: string }> {
     try {
       const now = new Date();
@@ -257,7 +258,7 @@ export class ImageGenerator {
       const dir = path.join(process.cwd(), "public", "images");
       fs.mkdirSync(dir, { recursive: true });
 
-      const spec = await buildSpec(topic, brand);
+      const spec = await buildSpec(topic, brand, research);
       const prompt = spec ? specPrompt(topic, brand, spec) : briefPrompt(topic, brand);
       fs.writeFileSync(path.join(dir, filename), prompt, "utf-8");
 

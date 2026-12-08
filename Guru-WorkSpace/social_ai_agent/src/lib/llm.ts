@@ -21,7 +21,8 @@ export async function generate(
     stream: false,
     think: false,
     ...(opts.json ? { format: "json" } : {}), // constrains output to valid JSON
-    options: { temperature: opts.temperature ?? 0.7 },
+    // 8k context so web-research notes + a long prompt fit; cap output so a run can never loop forever.
+    options: { temperature: opts.temperature ?? 0.7, num_ctx: 8192, num_predict: 2048 },
   });
   return (res.response || "")
     .replace(/<think>[\s\S]*?<\/think>/gi, "")
